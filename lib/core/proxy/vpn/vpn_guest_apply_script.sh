@@ -55,7 +55,7 @@ cat > config.new.json <<EOC
 {
   "log": {"loglevel": "warning"},
   "stats": {},
-  "api": {"tag": "api", "services": ["StatsService"]},
+  "api": {"tag": "api", "services": ["StatsService", "HandlerService"]},
   "policy": {"levels": {"0": {"statsUserUplink": true, "statsUserDownlink": true}}},
   "inbounds": [
     {"tag": "vless-in", "listen": "0.0.0.0", "port": $PORT, "protocol": "vless",
@@ -79,6 +79,45 @@ cat > config.new.json <<EOC
 EOC
 out=$(/usr/local/bin/xray run -test -c config.new.json 2>&1) || { echo "$out" | tail -3; rm -f config.new.json; exit 1; }
 mv -f config.new.json config.json
+# Xray clients as "tag name id kind" lines (kind flow = Reality, noflow = TLS), enabled devices only
+: > clients.new
+while IFS='|' read -r name id mode f4 f5 limit expires state; do
+  [ -n "$id" ] || continue
+  [ -z "$state" ] || [ "$state" = "on" ] || continue
+  echo "vless-in $name $id flow" >> clients.new
+  echo "vless-tls-in $name $id noflow" >> clients.new
+done < devices.txt
+sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid"
+xray_running() {
+  for c in /proc/[0-9]*/comm; do
+    read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && return 0
+  done
+  return 1
+}
+# Hot path: only devices changed and Xray keeps the same keys and ports, so its users are added and
+# removed through the Xray API and the running connections stay up. Any failure falls back to a restart.
+hot_ok=0
+if [ -f xray.sig ] && [ -f clients.prev ] && [ "$(cat xray.sig)" = "$sig" ] && xray_running; then
+  hot_ok=1
+  sort clients.prev > clients.prev.s; sort clients.new > clients.new.s
+  comm -23 clients.prev.s clients.new.s > clients.del
+  comm -13 clients.prev.s clients.new.s > clients.add
+  # remove the users that are gone first, then add the new ones
+  while [ "$hot_ok" = 1 ] && read -r tag name id kind; do
+    [ -n "$tag" ] || continue
+    /usr/local/bin/xray api rmu --server=127.0.0.1:$API -tag="$tag" "$name" >/dev/null 2>&1 || hot_ok=0
+  done < clients.del
+  while [ "$hot_ok" = 1 ] && read -r tag name id kind; do
+    [ -n "$tag" ] || continue
+    if [ "$kind" = flow ]; then fl=',"flow":"xtls-rprx-vision"'; else fl=''; fi
+    if [ "$tag" = "vless-in" ]; then p=$PORT; else p=$TLS_PORT; fi
+    printf '{"inbounds":[{"tag":"%s","listen":"0.0.0.0","port":%s,"protocol":"vless","settings":{"clients":[{"id":"%s"%s,"email":"%s","level":0}],"decryption":"none"}}]}\n' "$tag" "$p" "$id" "$fl" "$name" > add.json
+    /usr/local/bin/xray api adu --server=127.0.0.1:$API add.json >/dev/null 2>&1 || hot_ok=0
+  done < clients.add
+  rm -f add.json clients.prev.s clients.new.s clients.add clients.del
+fi
+if [ "$hot_ok" = 1 ]; then cp -f clients.new clients.prev; fi
+if [ "$hot_ok" != 1 ]; then
 # Xray service (VLESS+Reality and VLESS+TLS)
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   if [ ! -f /etc/systemd/system/vpsforge-vpn.service ]; then
@@ -112,6 +151,10 @@ elif command -v rc-service >/dev/null 2>&1; then
 else
   pkill -x xray 2>/dev/null || true
   nohup /usr/local/bin/xray run -c "$D/config.json" >/dev/null 2>&1 &
+fi
+# remember what Xray runs with, so the next change can use the hot path
+echo "$sig" > xray.sig
+cp -f clients.new clients.prev
 fi
 # WireGuard: its own interface and service, run before Hysteria2 (which may exit early below).
 # Only for a VPN that has a WireGuard port; a problem here never stops Xray or Hysteria2.
