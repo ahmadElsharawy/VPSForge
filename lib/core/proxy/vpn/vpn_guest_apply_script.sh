@@ -88,16 +88,14 @@ while IFS='|' read -r name id mode f4 f5 limit expires state; do
   echo "vless-tls-in $name $id noflow" >> clients.new
 done < devices.txt
 sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid"
-xray_running() {
-  for c in /proc/[0-9]*/comm; do
-    read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && return 0
-  done
-  return 1
-}
+xray_up=0
+for c in /proc/[0-9]*/comm; do
+  read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && xray_up=1 && break
+done
 # Hot path: only devices changed and Xray keeps the same keys and ports, so its users are added and
 # removed through the Xray API and the running connections stay up. Any failure falls back to a restart.
 hot_ok=0
-if [ -f xray.sig ] && [ -f clients.prev ] && [ "$(cat xray.sig)" = "$sig" ] && xray_running; then
+if [ -f xray.sig ] && [ -f clients.prev ] && [ "$(cat xray.sig)" = "$sig" ] && [ "$xray_up" = 1 ]; then
   hot_ok=1
   sort clients.prev > clients.prev.s; sort clients.new > clients.new.s
   comm -23 clients.prev.s clients.new.s > clients.del
