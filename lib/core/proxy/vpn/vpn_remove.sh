@@ -3,9 +3,10 @@
 # Safe to repeat, and safe on a stopped VPS (only the server side is removed then).
 #   vpn_remove <vps>
 vpn_remove() {
-  local vps="${1:?vps}" ext ip tls_ext hy_ext
+  local vps="${1:?vps}" ext ip tls_ext hy_ext wg_ext
   ext=$(vpn_get_port "$vps")
   hy_ext=$(vpn_get_hy_port "$vps")
+  wg_ext=$(vpn_get_wg_port "$vps")
   ip=$(get_ip "$vps" 2>/dev/null || true)
   if [ -n "$ext" ]; then
     # stop the VPN's web server: its subscription links and QR pages stop working now
@@ -19,6 +20,10 @@ vpn_remove() {
       port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" udp 0.0.0.0 "$hy_ext" "$ip" "$VPN_HY_INNER_PORT"
       port_forward_delete_rule tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT"
       port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT"
+      if [ -n "$wg_ext" ]; then
+        port_forward_delete_rule udp 0.0.0.0 "$wg_ext" "$ip" "$VPN_WG_INNER_PORT"
+        port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" udp 0.0.0.0 "$wg_ext" "$ip" "$VPN_WG_INNER_PORT"
+      fi
       save_iptables
     fi
   fi
@@ -26,6 +31,9 @@ vpn_remove() {
     incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c '
       systemctl disable --now vpsforge-vpn >/dev/null 2>&1 || true
       systemctl disable --now vpsforge-hy2 >/dev/null 2>&1 || true
+      systemctl disable --now vpsforge-wg >/dev/null 2>&1 || true
+      rm -f /etc/systemd/system/vpsforge-wg.service
+      ip link del wg0 >/dev/null 2>&1 || true
       rc-service vpsforge-hy2 stop >/dev/null 2>&1 || true
       rc-update del vpsforge-hy2 default >/dev/null 2>&1 || true
       pkill -x hysteria >/dev/null 2>&1 || true
@@ -43,6 +51,7 @@ vpn_remove() {
   incus config unset "$vps" user.vpsforge.vpn_tls_sni >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_hy_sni >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_hy_port >/dev/null 2>&1 || true
+  incus config unset "$vps" user.vpsforge.vpn_wg_port >/dev/null 2>&1 || true
   sync_vps_metadata "$vps" >/dev/null 2>&1 || true
   return 0
 }

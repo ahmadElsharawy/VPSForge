@@ -1,5 +1,5 @@
 #!/bin/bash
-# VPN (Xray VLESS + Reality, Xray VLESS + TLS, Hysteria2) settings shared by the VPN functions.
+# VPN (Xray VLESS + Reality, Xray VLESS + TLS, Hysteria2, WireGuard) settings shared by the VPN functions.
 # Xray encrypts with AES-GCM, which modern CPUs (x86 AES-NI, ARM crypto extensions) do in hardware:
 # measured 3.5x faster than WireGuard on a 1-CPU ARM server.
 VPN_XRAY_VERSION="v26.11.9"           # tested release from github.com/XTLS/Xray-core
@@ -19,3 +19,7 @@ VPN_HY_MASQUERADE_URL="https://www.bing.com/"   # Hysteria2: what a browser sees
 # Hysteria2 public UDP ports, tried in this order for each new VPN (first one free on this server).
 # All 17 tested from a mobile network that blocks other UDP ports (8443, 3478 and high ports were blocked there).
 VPN_HY_PORTS="443 2053 2083 2087 2096 4443 80 2052 2082 2086 2095 8080 8880 500 4500 1194 5060"
+VPN_WG_INNER_PORT=51820               # WireGuard listens on this UDP port inside the VPS
+# WireGuard public UDP ports, tried in order for each VPN (first one free on this server).
+# The tunnel network 10.66.66.0/24 is fixed in the VPS script: server 10.66.66.1, devices 10.66.66.2 and up.
+VPN_WG_PORTS="51820 4500 1194 500 5060 2408 1701"

@@ -32,6 +32,7 @@ _vpn_create_steps() {
   flock -u 201 2>/dev/null || true
   port_forward_apply_rule tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT" || { echo "ERROR: iptables refused the TLS rule."; return 1; }
   port_forward_append_rule_to_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT"
+  vpn_wg_enable "$vps" "$ext" || return 1   # WireGuard: its own UDP port, forward and service
   save_iptables
   vpn_sub_refresh "$vps" >/dev/null 2>&1 || true   # starts the subscription server with the final ports
   sync_vps_metadata "$vps"

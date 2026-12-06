@@ -11,6 +11,8 @@ D=/etc/vpsforge-vpn
 cd "$D" || exit 0
 [ -s devices.txt ] || exit 0
 touch usage.txt
+# WireGuard bytes go into usage.txt first (no-op on a VPN without WireGuard)
+[ -f wg_collect.sh ] && sh wg_collect.sh >/dev/null 2>&1 || true
 now=$(date +%s)
 /usr/local/bin/xray api statsquery --server="127.0.0.1:${API:-10085}" -pattern "user>>>" -reset 2>/dev/null > .stats || : > .stats
 # lines look like:  "name": "user>>>phone>>>traffic>>>downlink",   then   "value": "12345"
