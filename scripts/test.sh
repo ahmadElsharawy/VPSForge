@@ -324,12 +324,11 @@ t "label used more than the limit" "1.2.3.4-v1-unl-0GB" "$(_vpn_label_from v1 99
 t "label days left" "1.2.3.4-v1-30d-unl" "$(_vpn_label_from v1 0 0 $(( $(date +%s) + 30 * 86400 - 60 )))"
 t "label time is over" "1.2.3.4-v1-0d-unl" "$(_vpn_label_from v1 0 0 1000)"
 links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443)
-t "five links" "5" "$(wc -l <<< "$links" | tr -d ' ')"
+t "four links" "4" "$(wc -l <<< "$links" | tr -d ' ')"
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
-t "router reality link uses randomized" "yes" "$(sed -n 4p <<< "$links" | grep -q 'fp=randomized.*#L-REALITY-ROUTER$' && echo yes)"
-t "router tls link has no fingerprint" "yes" "$(sed -n 5p <<< "$links" | grep -q '#L-TLS-ROUTER$' && ! sed -n 5p <<< "$links" | grep -q 'fp=' && echo yes)"
+t "router tls link has no fingerprint" "yes" "$(sed -n 4p <<< "$links" | grep -q '#L-TLS-ROUTER$' && ! sed -n 4p <<< "$links" | grep -q 'fp=' && echo yes)"
 unset PUBLIC_IP links
 
 # VPN SNI names
