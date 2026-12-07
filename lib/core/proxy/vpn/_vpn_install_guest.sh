@@ -53,5 +53,6 @@ _vpn_install_guest() {
     fi
     command -v qrencode >/dev/null && command -v openssl >/dev/null && /usr/local/bin/xray version >/dev/null && /usr/local/bin/hysteria version >/dev/null
   ' </dev/null || return 1
-  _vpn_install_awg "$vps"
+  _vpn_install_awg "$vps" || return 1
+  _vpn_install_sb "$vps"
 }

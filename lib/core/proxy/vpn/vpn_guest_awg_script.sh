@@ -111,6 +111,7 @@ fi
 ip addr replace 10.77.77.1/24 dev awg0
 awg syncconf awg0 awg0.setconf.new || { echo "WARNING: AmneziaWG refused its config." >&2; exit 1; }
 mv -f awg0.setconf.new awg0.setconf
+ip link set awg0 mtu 1340   # the same MTU as the client configs
 ip link set awg0 up
 # 4) forwarding and NAT for the tunnel; private networks are refused (same list as WireGuard/Hysteria2)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
@@ -121,6 +122,12 @@ iptables -t nat -C POSTROUTING -s 10.77.77.0/24 -o "$out" -j MASQUERADE 2>/dev/n
 for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do
   iptables -C FORWARD -i awg0 -d "$net" -j REJECT 2>/dev/null || iptables -I FORWARD -i awg0 -d "$net" -j REJECT
 done
+# this server's public address, the gateway and this VPS's own addresses (blocked_ips.txt, made by apply.sh)
+[ -f blocked_ips.txt ] || : > blocked_ips.txt
+while read -r bip; do
+  [ -n "$bip" ] || continue
+  iptables -C FORWARD -i awg0 -d "$bip" -j REJECT 2>/dev/null || iptables -I FORWARD -i awg0 -d "$bip" -j REJECT
+done < blocked_ips.txt
 iptables -C FORWARD -i awg0 -j ACCEPT 2>/dev/null || iptables -A FORWARD -i awg0 -j ACCEPT
 iptables -C FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
   || iptables -A FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT

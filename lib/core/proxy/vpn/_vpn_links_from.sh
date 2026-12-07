@@ -1,13 +1,17 @@
 #!/bin/bash
-# Print a device's links (Reality, Hysteria2, VLESS+TLS, then VLESS+TLS for weak routers), one per line.
-# Router link: browser fingerprints pick AES-GCM, slow on CPUs without AES (MT7621 router: 36 Mbps); with no fp
-# the client offers ChaCha20 first and Xray uses it (measured 55 Mbps). Reality stays AES on Xray even with fp=randomized.
+# Print a device's links (Reality, Hysteria2, VLESS+TLS, VLESS+TLS for weak routers, Reality for weak routers), one per line.
+# Router links: browser fingerprints pick AES-GCM, slow on CPUs without AES (MT7621 router: 36 Mbps).
+#  -TLS-ROUTER: no fp, the client offers ChaCha20 first and Xray uses it (measured 55 Mbps).
+#  -REALITY-ROUTER: goes to sing-box (not Xray), with fp=randomized; Xray's Reality always picks AES-GCM even with
+#  fp=randomized, but sing-box's Reality server picks TLS_CHACHA20_POLY1305 for a client on a CPU without AES
+#  (measured 60 Mbps on the same router, sing-box 1.14.8 on both sides; routers need sing-box >= 1.14.8).
 # The only place their format lives: the subscription and "Show the links" both use it.
-#   _vpn_links_from <id> <reality_pub> <short_id> <label> <public_port> <reality_sni> <tls_sni> <hy_sni> <hy_udp_port>
+#   _vpn_links_from <id> <reality_pub> <short_id> <label> <public_port> <reality_sni> <tls_sni> <hy_sni> <hy_udp_port> <sb_tcp_port>
 _vpn_links_from() {
-  local id="$1" pub="$2" sid="$3" label="$4" ext="$5" sni="$6" tls_sni="$7" hy_sni="$8" hy_port="$9"
+  local id="$1" pub="$2" sid="$3" label="$4" ext="$5" sni="$6" tls_sni="$7" hy_sni="$8" hy_port="$9" sb_port="${10:-}"
   echo "vless://${id}@${PUBLIC_IP}:${ext}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${sni}&fp=chrome&pbk=${pub}&sid=${sid}&type=tcp#${label}-REALITY"
   echo "hysteria2://${id}@${PUBLIC_IP}:${hy_port}/?insecure=1&sni=${hy_sni}#${label}-HY2"
   echo "vless://${id}@${PUBLIC_IP}:$((ext + VPN_TLS_PORT_OFFSET))?security=tls&encryption=none&alpn=http/1.1&allowInsecure=1&insecure=1&fp=ios&type=tcp&sni=${tls_sni}#${label}-TLS"
   echo "vless://${id}@${PUBLIC_IP}:$((ext + VPN_TLS_PORT_OFFSET))?security=tls&encryption=none&alpn=http/1.1&allowInsecure=1&insecure=1&type=tcp&sni=${tls_sni}#${label}-TLS-ROUTER"
+  [ -z "$sb_port" ] || echo "vless://${id}@${PUBLIC_IP}:${sb_port}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${sni}&fp=randomized&pbk=${pub}&sid=${sid}&type=tcp#${label}-REALITY-ROUTER"
 }

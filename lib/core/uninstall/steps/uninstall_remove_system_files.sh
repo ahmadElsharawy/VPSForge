@@ -1,12 +1,12 @@
 #!/bin/bash
 # Remove cron job, login hook, kernel-module and sysctl files, and the swap file;
-# restore the original ip_forward value.
+# restore the original ip_forward value and the sysctl values saved in sysctl.orig.
 uninstall_remove_system_files() {
   local original_forward=""
   echo "[4/7] Removing system settings VPSForge added..."
 
   uninstall_run rm -f /etc/cron.d/vpsforge-quota /etc/profile.d/vpsforge-autostart.sh \
-    /etc/modules-load.d/vpsforge.conf /etc/sysctl.d/99-vpsforge-nesting.conf /etc/sysctl.d/99-incus-forwarding.conf \
+    /etc/modules-load.d/vpsforge.conf /etc/sysctl.d/99-vpsforge-nesting.conf /etc/sysctl.d/99-vpsforge-net.conf /etc/sysctl.d/99-incus-forwarding.conf \
     /etc/systemd/journald.conf.d/vpsforge.conf /etc/modprobe.d/vpsforge-zfs.conf
 
   if [ -e "$SWAPFILE_PATH" ]; then
@@ -16,6 +16,7 @@ uninstall_remove_system_files() {
   fi
 
   uninstall_restore_ufw
+  uninstall_restore_sysctl
 
   [ -f "$PRE_INSTALL_DIR/ip_forward" ] && original_forward=$(cat "$PRE_INSTALL_DIR/ip_forward")
   if [[ "$original_forward" =~ ^[01]$ ]]; then

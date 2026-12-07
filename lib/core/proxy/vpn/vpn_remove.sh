@@ -1,13 +1,14 @@
 #!/bin/bash
-# Remove the VPN of a VPS completely: Xray, Hysteria2 and their files inside it, and the three forwards on this server.
+# Remove the VPN of a VPS completely: Xray, Hysteria2, sing-box and their files inside it, and the forwards on this server.
 # Safe to repeat, and safe on a stopped VPS (only the server side is removed then).
 #   vpn_remove <vps>
 vpn_remove() {
-  local vps="${1:?vps}" ext ip tls_ext hy_ext wg_ext awg_ext
+  local vps="${1:?vps}" ext ip tls_ext hy_ext wg_ext awg_ext sb_ext
   ext=$(vpn_get_port "$vps")
   hy_ext=$(vpn_get_hy_port "$vps")
   wg_ext=$(vpn_get_wg_port "$vps")
   awg_ext=$(vpn_get_awg_port "$vps")
+  sb_ext=$(vpn_get_sb_port "$vps")
   ip=$(get_ip "$vps" 2>/dev/null || true)
   if [ -n "$ext" ]; then
     # stop the VPN's web server: its subscription links and QR pages stop working now
@@ -29,6 +30,10 @@ vpn_remove() {
         port_forward_delete_rule udp 0.0.0.0 "$awg_ext" "$ip" "$VPN_AWG_INNER_PORT"
         port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" udp 0.0.0.0 "$awg_ext" "$ip" "$VPN_AWG_INNER_PORT"
       fi
+      if [ -n "$sb_ext" ]; then
+        port_forward_delete_rule tcp 0.0.0.0 "$sb_ext" "$ip" "$VPN_SB_INNER_PORT"
+        port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$sb_ext" "$ip" "$VPN_SB_INNER_PORT"
+      fi
       save_iptables
     fi
   fi
@@ -38,6 +43,18 @@ vpn_remove() {
       systemctl disable --now vpsforge-hy2 >/dev/null 2>&1 || true
       systemctl disable --now vpsforge-wg >/dev/null 2>&1 || true
       systemctl disable --now vpsforge-awg >/dev/null 2>&1 || true
+      systemctl disable --now vpsforge-singbox >/dev/null 2>&1 || true
+      rc-service vpsforge-singbox stop >/dev/null 2>&1 || true
+      rc-update del vpsforge-singbox default >/dev/null 2>&1 || true
+      pkill -x sing-box >/dev/null 2>&1 || true
+      for ipt in iptables ip6tables; do
+        $ipt -t mangle -D OUTPUT -j VPSF_SB >/dev/null 2>&1 || true
+        $ipt -t mangle -D PREROUTING -j VPSF_SB >/dev/null 2>&1 || true
+        $ipt -t mangle -D PREROUTING -m connmark ! --mark 0 -j CONNMARK --restore-mark >/dev/null 2>&1 || true
+        $ipt -t mangle -F VPSF_SB >/dev/null 2>&1 || true
+        $ipt -t mangle -X VPSF_SB >/dev/null 2>&1 || true
+      done
+      rm -f /etc/systemd/system/vpsforge-singbox.service /etc/init.d/vpsforge-singbox /usr/local/bin/sing-box /etc/sysctl.d/99-vpsforge-vpn.conf
       rm -f /etc/systemd/system/vpsforge-wg.service /etc/systemd/system/vpsforge-awg.service
       ip link del wg0 >/dev/null 2>&1 || true
       ip link del awg0 >/dev/null 2>&1 || true
@@ -65,6 +82,7 @@ vpn_remove() {
   incus config unset "$vps" user.vpsforge.vpn_hy_port >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_wg_port >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_awg_port >/dev/null 2>&1 || true
+  incus config unset "$vps" user.vpsforge.vpn_sb_port >/dev/null 2>&1 || true
   sync_vps_metadata "$vps" >/dev/null 2>&1 || true
   return 0
 }

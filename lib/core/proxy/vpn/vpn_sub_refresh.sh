@@ -6,7 +6,7 @@
 # name, then the links. A switched-off device keeps its file (its name then shows 0d or 0GB).
 #   vpn_sub_refresh <vps>
 vpn_sub_refresh() {
-  local vps="${1:?vps}" ext dir keys pub sid sni tls_sni hy_sni hy_port
+  local vps="${1:?vps}" ext dir keys pub sid sni tls_sni hy_sni hy_port sb_port
   local name id used limit expires tok label total tmp
   ext=$(vpn_get_port "$vps")
   [ -n "$ext" ] || return 0
@@ -18,7 +18,7 @@ vpn_sub_refresh() {
   pub=$(sed -n 1p <<< "$keys"); sid=$(sed -n 2p <<< "$keys")
   [ -n "$pub" ] && [ -n "$sid" ] || return 1
   sni=$(vpn_get_sni "$vps"); tls_sni=$(vpn_get_sni "$vps" tls); hy_sni=$(vpn_get_sni "$vps" hy)
-  hy_port=$(vpn_get_hy_port "$vps")
+  hy_port=$(vpn_get_hy_port "$vps"); sb_port=$(vpn_get_sb_port "$vps")
   while IFS='|' read -r name id _ _ used limit expires _; do
     [ -n "$name" ] && [ -n "$id" ] || continue
     tok=$(vpn_sub_token "$vps" "$name") || continue
@@ -29,7 +29,7 @@ vpn_sub_refresh() {
     {
       echo "upload=0; download=${used:-0}; total=${total}; expire=${expires:-0}"
       echo "$label"
-      _vpn_links_from "$id" "$pub" "$sid" "$label" "$ext" "$sni" "$tls_sni" "$hy_sni" "$hy_port"
+      _vpn_links_from "$id" "$pub" "$sid" "$label" "$ext" "$sni" "$tls_sni" "$hy_sni" "$hy_port" "$sb_port"
     } > "$tmp" && mv -f "$tmp" "$dir/subs/$tok"
   done < <(vpn_list_devices "$vps")
   vpn_sub_server_ensure "$vps"

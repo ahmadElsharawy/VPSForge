@@ -1,5 +1,5 @@
 #!/bin/bash
-# VPN (Xray VLESS + Reality, Xray VLESS + TLS, Hysteria2, WireGuard, AmneziaWG) settings shared by the VPN functions.
+# VPN (Xray VLESS + Reality, Xray VLESS + TLS, Hysteria2, WireGuard, AmneziaWG, sing-box Reality) settings shared by the VPN functions.
 # Xray encrypts with AES-GCM, which modern CPUs (x86 AES-NI, ARM crypto extensions) do in hardware:
 # measured 3.5x faster than WireGuard on a 1-CPU ARM server.
 VPN_XRAY_VERSION="v26.11.9"           # tested release from github.com/XTLS/Xray-core
@@ -39,3 +39,14 @@ VPN_AWG_INNER_PORT=51821              # AmneziaWG listens on this UDP port insid
 # the config, so the AmneziaVPN/AmneziaWG apps must be 2.0+ (OpenWrt kmod-amneziawg 1.20261113+ is).
 VPN_AWG_I1="<b 0xc00000000108><r 32>"
 VPN_AWG_PORTS="443 2053 4443 8443 51821 2083 2087"
+# sing-box: a second VLESS+Reality server (same UUIDs, keys, short id and SNI as Xray's Reality) for weak routers.
+# Xray's Reality server always answers with AES-GCM; sing-box answers a client that uses fp=randomized with
+# ChaCha20 when that CPU has no AES (measured on a MT7621 router: 60 Mbps instead of 36). Routers need sing-box >= 1.14.8.
+VPN_SB_VERSION="v1.14.8"              # github.com/SagerNet/sing-box release (sha256 below = the release's own digests)
+VPN_SB_SHA256="amd64=6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7
+arm64=26f6c5b2d0b5aa6d7397e55dfe594bdcd4cdb2a40e196bbe01c2acacd111fd70"
+VPN_SB_INNER_PORT=18445               # port sing-box listens on inside the VPS (TCP)
+VPN_SB_PORT_OFFSET=10000              # public sing-box port = public VPN port - this when that is >= 1024 (TLS uses + this)
+# Fallback public TCP ports for sing-box when "VPN port - 10000" is taken or too low (first one free on this server).
+VPN_SB_PORTS="8443 2096 2087 2083 2053 4443 8880 8080 9443"
+VPN_SB_MARK_BASE=7700000              # sing-box usage: each device's outgoing sockets get mark BASE+n (counted by iptables, see sb_collect)

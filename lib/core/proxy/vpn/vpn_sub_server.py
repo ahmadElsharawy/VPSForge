@@ -68,15 +68,15 @@ ol{line-height:1.7}.n{color:#666;font-size:14px}</style></head><body>
 <p><b>Subscription link</b> (all 3 connections; it keeps working, and <b>Update</b> in the app shows the days and GB left):</p>
 <textarea id="s" readonly>%(sub)s</textarea>
 <button onclick="cp('s',this)">Copy subscription link</button>
-<p class="n">Or the 3 links themselves:</p>
+<p class="n">Or the links themselves:</p>
 <textarea id="l" readonly>%(links)s</textarea>
-<button onclick="cp('l',this)">Copy the 3 links</button>
+<button onclick="cp('l',this)">Copy the links</button>
 <script>function cp(i,b){var t=document.getElementById(i);t.select();t.setSelectionRange(0,99999);document.execCommand('copy');b.textContent='Copied'}</script>
 <ol>
 <li>Install a free app: <b>v2rayNG</b> or <b>Hiddify</b> (Android), <b>Streisand</b> or <b>V2Box</b> (iPhone), <b>v2rayN</b> or <b>Hiddify</b> (Windows).</li>
 <li>Best: copy the <b>subscription link</b>, then in the app add it as a subscription
 (v2rayNG: menu &gt; <b>Subscription group setting</b> &gt; <b>+</b>, paste it as the URL, then <b>Update subscription</b>).<br>
-Or scan the QR code (<b>+</b> &gt; <b>Scan QR code</b>) or copy the 3 links (<b>+</b> &gt; <b>Import from clipboard</b>).</li>
+Or scan the QR code (<b>+</b> &gt; <b>Scan QR code</b>) or copy the links (<b>+</b> &gt; <b>Import from clipboard</b>).</li>
 <li>The names <b>%(label)s</b> + <b>-REALITY</b>, <b>-HY2</b> and <b>-TLS</b> are filled in by themselves. Connect to the one that works best.</li>
 </ol>
 <p class="n">This page works for a few minutes only; the subscription link keeps working. Keep both private: anyone with them can use this VPN.</p>
