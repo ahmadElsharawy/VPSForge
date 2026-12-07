@@ -20,5 +20,10 @@ private_blocked() {
       *) in_c "curl -s -m 8 -o /dev/null --socks5-hostname 127.0.0.1:$via $target" ;;
     esac && { echo "LEAK: $target reached through $via"; return 1; }
   done
-  [ "$checked" -gt 0 ]   # at least one real internal target must have been tried
+  [ "$checked" -gt 0 ] || return 1   # at least one real internal target must have been tried
+  # "blocked" proves nothing when the tunnel is simply down: the internet must work through it at the same time
+  case "$via" in
+    ''|*[!0-9]*) online_tun "$via" ;;
+    *) online_via "$via" ;;
+  esac || { echo "the internet does not work through $via, so 'blocked' proves nothing"; return 1; }
 }
