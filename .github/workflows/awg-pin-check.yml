@@ -1,0 +1,20 @@
+# Fail if the AmneziaWG files VPSs download no longer match the sha256 pinned in vpn_globals.sh
+# (a rebuilt or replaced release would make every new AmneziaWG install fail).
+name: AmneziaWG pin check
+on:
+  push:
+    paths: ["lib/core/proxy/vpn/vpn_globals.sh", ".github/workflows/awg-*.yml"]
+  pull_request:
+  schedule: [{ cron: "0 6 * * 1" }]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the release's SHA256SUMS with the pinned values
+        run: |
+          source lib/core/proxy/vpn/vpn_globals.sh
+          curl -fsSL "$VPN_AWG_RELEASE_URL/SHA256SUMS" | awk '{ print $2 "=" $1 }' | sort > release.txt
+          printf '%s\n' $VPN_AWG_SHA256 | sort > pinned.txt
+          diff pinned.txt release.txt && echo "Pinned sha256 values match the release."

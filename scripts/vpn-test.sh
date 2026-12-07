@@ -103,7 +103,7 @@ SUB=$(vpn_sub_url "$S" phone)
 ok "subscription address printed" test -n "$SUB"
 ok "subscription server runs" t_sub_service
 ok "firewall lets the subscription in" t_in
-ok "subscription gives the 3 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
+ok "subscription gives the 4 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
 ok "an app adding ?flag=... still gets it" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}?flag=1"
 no "wrong token is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/0123456789abcdef0123456789abcdef"
 no "a path trick is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/..%2ftokens"
