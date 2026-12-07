@@ -10,7 +10,7 @@ _vpn_create_steps() {
   [ -n "$ip" ] || { echo "ERROR: $vps has no IP address."; return 1; }
   echo "[1/3] Installing Xray and Hysteria2 inside $vps..."
   vpn_install_packages "$vps" || return 1
-  echo "[2/3] Starting the VPN (Reality, TLS and Hysteria2)..."
+  echo "[2/3] Starting the VPN (Reality, TLS, Hysteria2, WireGuard and AmneziaWG)..."
   incus config set "$vps" user.vpsforge.vpn "$ext" || return 1
   incus config set "$vps" user.vpsforge.vpn_sni "$sni" || return 1
   incus config set "$vps" user.vpsforge.vpn_tls_sni "$tls_sni" || return 1
@@ -33,6 +33,7 @@ _vpn_create_steps() {
   port_forward_apply_rule tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT" || { echo "ERROR: iptables refused the TLS rule."; return 1; }
   port_forward_append_rule_to_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$tls_ext" "$ip" "$VPN_TLS_INNER_PORT"
   vpn_wg_enable "$vps" "$ext" || return 1   # WireGuard: its own UDP port, forward and service
+  vpn_awg_enable "$vps" "$ext" || return 1  # AmneziaWG: its own UDP port, /dev/net/tun, userspace service
   save_iptables
   vpn_sub_refresh "$vps" >/dev/null 2>&1 || true   # starts the subscription server with the final ports
   sync_vps_metadata "$vps"

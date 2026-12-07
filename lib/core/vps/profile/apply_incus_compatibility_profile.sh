@@ -6,7 +6,7 @@
 apply_incus_compatibility_profile() {
   local name="$1" modules
   # Only modules this kernel really has: an unknown one would make the VPS refuse to start.
-  modules=$(get_loadable_kernel_modules overlay br_netfilter nf_nat ip_tables iptable_nat iptable_filter bridge veth fuse tun)
+  modules=$(get_loadable_kernel_modules overlay br_netfilter nf_nat ip_tables iptable_nat iptable_filter bridge veth fuse tun wireguard)
   if [ -n "$modules" ]; then
     incus config set "$name" linux.kernel_modules "$modules" >/dev/null 2>&1 || true
   else

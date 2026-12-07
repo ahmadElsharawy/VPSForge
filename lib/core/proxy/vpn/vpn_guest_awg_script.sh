@@ -1,0 +1,149 @@
+#!/bin/bash
+# Print the AmneziaWG script that lives inside the VPS (/etc/vpsforge-vpn/awg_apply.sh).
+# It starts userspace amneziawg-go (awg0) with one peer per enabled device of devices.txt,
+# generates obfuscation params once in awg_params.env, and configures NAT and firewall rules.
+#   vpn_guest_awg_script
+vpn_guest_awg_script() {
+  cat <<'EOF_AWG'
+#!/bin/sh
+PATH="/usr/local/bin:$PATH"
+D=/etc/vpsforge-vpn
+cd "$D" || exit 1
+umask 077
+[ -f apply.env ] && . ./apply.env
+[ -n "${AWG_PORT:-}" ] || exit 0
+command -v awg >/dev/null 2>&1 || { echo "WARNING: amneziawg-tools (awg) is missing." >&2; exit 1; }
+command -v amneziawg-go >/dev/null 2>&1 || { echo "WARNING: amneziawg-go is missing." >&2; exit 1; }
+touch devices.txt awg_peers.txt
+[ -s awg.key ] || awg genkey > awg.key
+[ -s awg.pub ] || awg pubkey < awg.key > awg.pub
+# 0) obfuscation parameters generated once per VPN and shared by server and every client
+if [ ! -s awg_params.env ]; then
+  s1=$(od -An -tu2 -N2 /dev/urandom | awk '{ print ($1 % 136) + 15 }')
+  s2=$(od -An -tu2 -N2 /dev/urandom | awk '{ print ($1 % 136) + 15 }')
+  while [ "$((s1 + 56))" -eq "$s2" ]; do
+    s2=$(od -An -tu2 -N2 /dev/urandom | awk '{ print ($1 % 136) + 15 }')
+  done
+  h1=""; h2=""; h3=""; h4=""
+  for var in h1 h2 h3 h4; do
+    while :; do
+      v=$(od -An -tu4 -N4 /dev/urandom | awk '{ print ($1 % 2147483643) + 5 }')
+      case " $h1 $h2 $h3 $h4 " in *" $v "*) continue;; esac
+      eval "$var=\$v"
+      break
+    done
+  done
+  {
+    echo "JC=4"
+    echo "JMIN=40"
+    echo "JMAX=70"
+    echo "S1=$s1"
+    echo "S2=$s2"
+    echo "H1=$h1"
+    echo "H2=$h2"
+    echo "H3=$h3"
+    echo "H4=$h4"
+  } > awg_params.env.new
+  mv -f awg_params.env.new awg_params.env
+fi
+. ./awg_params.env
+# 1) one line per device: keep its old key and IP, make a new key for a new device
+: > awg_peers.new
+while IFS='|' read -r name id mode f4 f5 limit expires state; do
+  [ -n "$name" ] || continue
+  line=$(awk -F'|' -v n="$name" '$1 == n { print; exit }' awg_peers.txt)
+  if [ -z "$line" ]; then
+    priv=$(awg genkey)
+    pub=$(printf '%s\n' "$priv" | awg pubkey)
+    line="$name|$priv|$pub|"
+  fi
+  echo "$line" >> awg_peers.new
+done < devices.txt
+# 2) give a tunnel IP to every new line (10.77.77.1 is the server); devices removed from devices.txt drop out
+awk -F'|' 'BEGIN { OFS = "|"; used["10.77.77.1"] = 1 }
+  { n++; l[n] = $0; if ($4 != "") used[$4] = 1 }
+  END {
+    for (i = 1; i <= n; i++) {
+      split(l[i], f, "|")
+      if (f[4] == "") {
+        for (k = 2; k <= 254; k++) {
+          ip = "10.77.77." k
+          if (!(ip in used)) { used[ip] = 1; f[4] = ip; break }
+        }
+      }
+      print f[1], f[2], f[3], f[4]
+    }
+  }' awg_peers.new > awg_peers.tmp
+mv -f awg_peers.tmp awg_peers.txt
+rm -f awg_peers.new
+# 3) the interface config: only enabled devices are peers (a switched-off device is left out, like WireGuard)
+{
+  echo "[Interface]"
+  echo "PrivateKey = $(cat awg.key)"
+  echo "ListenPort = $AWG_PORT"
+  echo "Jc = $JC"
+  echo "Jmin = $JMIN"
+  echo "Jmax = $JMAX"
+  echo "S1 = $S1"
+  echo "S2 = $S2"
+  echo "H1 = $H1"
+  echo "H2 = $H2"
+  echo "H3 = $H3"
+  echo "H4 = $H4"
+  while IFS='|' read -r name id mode f4 f5 limit expires state; do
+    [ -n "$name" ] || continue
+    [ -z "$state" ] || [ "$state" = "on" ] || continue
+    line=$(awk -F'|' -v n="$name" '$1 == n { print; exit }' awg_peers.txt)
+    pub=$(printf '%s\n' "$line" | cut -d'|' -f3)
+    ip=$(printf '%s\n' "$line" | cut -d'|' -f4)
+    [ -n "$pub" ] && [ -n "$ip" ] || continue
+    echo ""
+    echo "[Peer]"
+    echo "# $name"
+    echo "PublicKey = $pub"
+    echo "AllowedIPs = $ip/32"
+  done < devices.txt
+} > awg0.setconf.new
+if ! ip link show awg0 >/dev/null 2>&1 || [ ! -S /var/run/amneziawg/awg0.sock ]; then
+  ip link del awg0 >/dev/null 2>&1 || true
+  /usr/local/bin/amneziawg-go awg0 || { echo "WARNING: AmneziaWG failed to create awg0 (missing /dev/net/tun?)." >&2; exit 1; }
+fi
+ip addr replace 10.77.77.1/24 dev awg0
+awg syncconf awg0 awg0.setconf.new || { echo "WARNING: AmneziaWG refused its config." >&2; exit 1; }
+mv -f awg0.setconf.new awg0.setconf
+ip link set awg0 up
+# 4) forwarding and NAT for the tunnel; private networks are refused (same list as WireGuard/Hysteria2)
+sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
+out=$(ip -4 route show default | awk '{ print $5; exit }')
+[ -n "$out" ] || { echo "WARNING: no default route for AmneziaWG NAT." >&2; exit 1; }
+iptables -t nat -C POSTROUTING -s 10.77.77.0/24 -o "$out" -j MASQUERADE 2>/dev/null \
+  || iptables -t nat -A POSTROUTING -s 10.77.77.0/24 -o "$out" -j MASQUERADE
+for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do
+  iptables -C FORWARD -i awg0 -d "$net" -j REJECT 2>/dev/null || iptables -I FORWARD -i awg0 -d "$net" -j REJECT
+done
+iptables -C FORWARD -i awg0 -j ACCEPT 2>/dev/null || iptables -A FORWARD -i awg0 -j ACCEPT
+iptables -C FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
+  || iptables -A FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+# tunnel devices may not reach this VPS itself (its services, its private addresses)
+iptables -C INPUT -i awg0 -j DROP 2>/dev/null || iptables -I INPUT -i awg0 -j DROP
+# 5) start again after a reboot (systemd: start amneziawg-go awg0 then awg_apply.sh)
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  if [ ! -f /etc/systemd/system/vpsforge-awg.service ]; then
+    {
+      echo "[Unit]"
+      echo "Description=VPSForge VPN (AmneziaWG)"
+      echo "After=network-online.target"
+      echo "[Service]"
+      echo "Type=oneshot"
+      echo "RemainAfterExit=yes"
+      echo "ExecStart=/bin/sh -c 'ip link show awg0 >/dev/null 2>&1 && [ -S /var/run/amneziawg/awg0.sock ] || /usr/local/bin/amneziawg-go awg0'"
+      echo "ExecStart=/bin/sh $D/awg_apply.sh"
+      echo "[Install]"
+      echo "WantedBy=multi-user.target"
+    } > /etc/systemd/system/vpsforge-awg.service
+    systemctl daemon-reload
+    systemctl enable vpsforge-awg >/dev/null 2>&1
+  fi
+fi
+EOF_AWG
+}

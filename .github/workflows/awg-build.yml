@@ -1,0 +1,50 @@
+# Build static amneziawg-go and awg (amneziawg-tools) once, for amd64 and arm64, and publish them as a
+# release (tag awg-<go version>-<tools version>). VPSs download these small files instead of building
+# from source; their sha256 values are pinned in lib/core/proxy/vpn/vpn_globals.sh.
+name: AmneziaWG binaries
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/awg-build.yml"]
+env:
+  AWG_GO: v3.1.20261116
+  AWG_TOOLS: v3.1.20260812
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Build (inside Alpine, so awg links statically with musl)
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/out" -e AWG_GO -e AWG_TOOLS -e ARCH=${{ matrix.arch }} -e GOTOOLCHAIN=auto alpine:3.22 sh -ec '
+            apk add --no-cache go git make gcc musl-dev linux-headers bash
+            git clone -q --depth 1 -b "$AWG_GO" https://github.com/amnezia-vpn/amneziawg-go /src/go
+            cd /src/go && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/amneziawg-go-linux-$ARCH .
+            git clone -q --depth 1 -b "$AWG_TOOLS" https://github.com/amnezia-vpn/amneziawg-tools /src/tools
+            cd /src/tools/src && make LDFLAGS=-static
+            b=$(ls awg wg 2>/dev/null | head -1); strip "$b"; cp "$b" /out/awg-linux-$ARCH
+            /out/awg-linux-$ARCH --version; /out/amneziawg-go-linux-$ARCH --version || true
+          '
+      - uses: actions/upload-artifact@v4
+        with: { name: "awg-${{ matrix.arch }}", path: out/ }
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS
+          tag="awg-${AWG_GO}-${AWG_TOOLS}"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release delete "$tag" -y --cleanup-tag -R "$GITHUB_REPOSITORY"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "AmneziaWG binaries ($AWG_GO / tools $AWG_TOOLS)" --notes "Static builds for VPSForge VPSs." *
