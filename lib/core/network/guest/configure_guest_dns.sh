@@ -1,5 +1,6 @@
 #!/bin/bash
-# Give a VPS fixed DNS servers (1.1.1.1 and 8.8.8.8). Some systems (for example Alpine with dhcpcd)
+# Give a VPS fixed DNS servers (8.8.8.8 then 1.1.1.1, 1 s timeout: 1.1.1.1 is blocked from some clouds,
+# Oracle Jeddah measured 2026-12-07, and every lookup waited 5-10 s). Some systems (for example Alpine with dhcpcd)
 # rewrite /etc/resolv.conf themselves, so those are told to leave it alone first.
 configure_guest_dns() {
   local name="${1:-}"
@@ -14,15 +15,15 @@ configure_guest_dns() {
     fi
     # dhcpcd copies resolv.conf.head to the top of whatever it writes: our DNS survives even if it rewrites the file
     if command -v dhcpcd >/dev/null 2>&1 || [ -f /etc/dhcpcd.conf ]; then
-      printf "nameserver 1.1.1.1
-nameserver 8.8.8.8
+      printf "nameserver 8.8.8.8
+nameserver 1.1.1.1
 " > /etc/resolv.conf.head
     fi
     rm -f /etc/resolv.conf
     cat > /etc/resolv.conf <<EOF
-nameserver 1.1.1.1
 nameserver 8.8.8.8
-options edns0 trust-ad
+nameserver 1.1.1.1
+options edns0 trust-ad timeout:1
 EOF
     chmod 644 /etc/resolv.conf
   ' || {

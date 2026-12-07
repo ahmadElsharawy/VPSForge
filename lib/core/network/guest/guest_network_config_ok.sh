@@ -11,7 +11,7 @@ guest_network_config_ok() {
   fi
   route_ok=$?
 
-  incus exec "$name" -- sh -lc 'grep -Fqx "nameserver 1.1.1.1" /etc/resolv.conf && grep -Fqx "nameserver 8.8.8.8" /etc/resolv.conf' >/dev/null 2>&1
+  incus exec "$name" -- sh -lc 'head -n 1 /etc/resolv.conf | grep -Fqx "nameserver 8.8.8.8" && grep -Fqx "nameserver 1.1.1.1" /etc/resolv.conf' >/dev/null 2>&1
   resolv_ok=$?
 
   if [ -n "$ip" ]; then

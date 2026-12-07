@@ -21,7 +21,7 @@ iface eth0 inet static
     address '"$ip"'
     netmask '"$mask"'
     gateway '"$gateway"'
-    dns-nameservers 1.1.1.1 8.8.8.8
+    dns-nameservers 8.8.8.8 1.1.1.1
 EOF
       chmod 644 /etc/network/interfaces
     ' || echo "WARNING: /etc/network/interfaces configuration failed in $name."

@@ -13,8 +13,8 @@ Name=eth0
 [Network]
 Address='"$ip"'/'"$prefix"'
 Gateway='"$gateway"'
-DNS=1.1.1.1
 DNS=8.8.8.8
+DNS=1.1.1.1
 EOF
       chmod 644 /etc/systemd/network/99-vpsforge.network
       if command -v systemctl >/dev/null 2>&1; then

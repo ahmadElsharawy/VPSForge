@@ -34,8 +34,8 @@ network:
           via: "'"$gateway"'"
       nameservers:
         addresses:
-          - 1.1.1.1
           - 8.8.8.8
+          - 1.1.1.1
 EOF
       chmod 600 /etc/netplan/99-vpsforge.yaml
       if command -v systemctl >/dev/null 2>&1; then

@@ -27,7 +27,7 @@ cloned-mac-address=preserve
 [ipv4]
 method=manual
 address1='"$ip"'/'"$prefix"','"$gateway"'
-dns=1.1.1.1;8.8.8.8;
+dns=8.8.8.8;1.1.1.1;
 
 [ipv6]
 method=ignore

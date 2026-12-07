@@ -13,8 +13,8 @@ ONBOOT=yes
 IPADDR='"$ip"'
 PREFIX='"$prefix"'
 GATEWAY='"$gateway"'
-DNS1=1.1.1.1
-DNS2=8.8.8.8
+DNS1=8.8.8.8
+DNS2=1.1.1.1
 EOF
       chmod 644 /etc/sysconfig/network-scripts/ifcfg-eth0
     ' || echo "WARNING: Legacy network scripts configuration failed in $name."
