@@ -10,7 +10,7 @@ _vpn_create_steps() {
   [ -n "$ip" ] || { echo "ERROR: $vps has no IP address."; return 1; }
   echo "[1/3] Installing Xray and Hysteria2 inside $vps..."
   vpn_install_packages "$vps" || return 1
-  echo "[2/3] Starting the VPN (Reality, TLS and Hysteria2)..."
+  echo "[2/3] Starting the VPN (Reality, TLS, Hysteria2, WireGuard and AmneziaWG)..."
   incus config set "$vps" user.vpsforge.vpn "$ext" || return 1
   incus config set "$vps" user.vpsforge.vpn_sni "$sni" || return 1
   incus config set "$vps" user.vpsforge.vpn_tls_sni "$tls_sni" || return 1
