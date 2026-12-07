@@ -34,4 +34,8 @@ VPN_WG_PORTS="51820 4500 1194 500 5060 2408 1701"
 VPN_AWG_INNER_PORT=51821              # AmneziaWG listens on this UDP port inside the VPS
 # AmneziaWG public UDP ports, tried in order for each VPN (first one free on this server).
 # The tunnel network 10.77.77.0/24 is fixed in the VPS script: server 10.77.77.1, devices 10.77.77.2 and up.
+# AmneziaWG 2.0 first packet that looks like QUIC (client side only). Measured on an MT7621 router:
+# 151.7/153 Mbps with it, about the same as without (2026-12-07). Old AWG 1.x apps may refuse
+# the config, so the AmneziaVPN/AmneziaWG apps must be 2.0+ (OpenWrt kmod-amneziawg 1.20261113+ is).
+VPN_AWG_I1="<b 0xc00000000108><r 32>"
 VPN_AWG_PORTS="443 2053 4443 8443 51821 2083 2087"
