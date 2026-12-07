@@ -104,7 +104,8 @@ cat > config.new.json <<EOC
     {"tag": "api", "listen": "127.0.0.1", "port": $API, "protocol": "dokodemo-door",
      "settings": {"address": "127.0.0.1"}}
   ],
-  "outbounds": [{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}],
+  "outbounds": [{"protocol": "freedom", "tag": "direct", "settings": {"domainStrategy": "UseIPv4"}}, {"protocol": "blackhole", "tag": "block"}],
+  "dns": {"servers": ["8.8.8.8", "1.1.1.1"], "queryStrategy": "UseIPv4"},
   "routing": {"domainStrategy": "IPIfNonMatch", "rules": [
     {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},
     {"type": "field", "outboundTag": "block", "ip": ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10"$blk]}]}
@@ -224,6 +225,12 @@ fi
   # like Xray: VPN users reach the internet only, never this server, its public address, the other VPSs or the cloud metadata service
   # BBR instead of Brutal: the server ignores the bandwidth the client asks for (measured on a router: Brutal 2-4 Mbps, BBR 15)
   echo "ignoreClientBandwidth: true"
+  # 8.8.8.8 first: 1.1.1.1 times out from some clouds (Oracle Jeddah, measured 2026-12-07), which made every new connection wait 5 s
+  echo "resolver:"
+  echo "  type: udp"
+  echo "  udp:"
+  echo "    addr: 8.8.8.8:53"
+  echo "    timeout: 4s"
   echo "acl:"
   echo "  inline:"
   for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 ::1/128 fc00::/7 fe80::/10; do

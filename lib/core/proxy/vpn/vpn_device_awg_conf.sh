@@ -17,6 +17,6 @@ vpn_device_awg_conf() {
   [ -n "$srv_pub" ] && [ -n "$priv" ] && [ -n "$ip" ] && [ -n "$jc" ] && [ -n "$h4" ] || return 1
   [ -n "${PUBLIC_IP:-}" ] || get_public_ip >/dev/null 2>&1
   # MTU 1340 measured best on WAN path 1480 + container eth0 1420 (safe for nested NAT; lower to 1280 if needed).
-  printf '[Interface]\nPrivateKey = %s\nAddress = %s/32\nDNS = 1.1.1.1\nMTU = 1340\nJc = %s\nJmin = %s\nJmax = %s\nS1 = %s\nS2 = %s\nH1 = %s\nH2 = %s\nH3 = %s\nH4 = %s\nI1 = %s\n\n[Peer]\nPublicKey = %s\nEndpoint = %s:%s\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25\n' \
+  printf '[Interface]\nPrivateKey = %s\nAddress = %s/32\nDNS = 8.8.8.8, 1.1.1.1\nMTU = 1340\nJc = %s\nJmin = %s\nJmax = %s\nS1 = %s\nS2 = %s\nH1 = %s\nH2 = %s\nH3 = %s\nH4 = %s\nI1 = %s\n\n[Peer]\nPublicKey = %s\nEndpoint = %s:%s\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25\n' \
     "$priv" "$ip" "$jc" "$jmin" "$jmax" "$s1" "$s2" "$h1" "$h2" "$h3" "$h4" "$VPN_AWG_I1" "$srv_pub" "$PUBLIC_IP" "$awg_ext"
 }
