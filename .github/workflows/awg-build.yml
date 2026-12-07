@@ -3,9 +3,7 @@
 # from source; their sha256 values are pinned in lib/core/proxy/vpn/vpn_globals.sh.
 name: AmneziaWG binaries
 on:
-  workflow_dispatch:
-  push:
-    paths: [".github/workflows/awg-build.yml"]
+  workflow_dispatch:   # run by hand after changing the versions below (never on push: a rebuild changes the pinned sha256)
 env:
   AWG_GO: v3.1.20261116
   AWG_TOOLS: v3.1.20260812
@@ -45,6 +43,6 @@ jobs:
         run: |
           cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS
           tag="awg-${AWG_GO}-${AWG_TOOLS}"
-          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release delete "$tag" -y --cleanup-tag -R "$GITHUB_REPOSITORY"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release $tag already exists: kept (VPSs pin its sha256)."; exit 0; fi
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "AmneziaWG binaries ($AWG_GO / tools $AWG_TOOLS)" --notes "Static builds for VPSForge VPSs." *
