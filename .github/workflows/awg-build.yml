@@ -19,18 +19,21 @@ jobs:
           - { arch: amd64, runner: ubuntu-24.04 }
           - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
-    container: alpine:3.22
     steps:
-      - name: Build
+      - name: Build (inside Alpine, so awg links statically with musl)
         run: |
-          apk add --no-cache go git make gcc musl-dev linux-headers bash
-          git clone --depth 1 -b "$AWG_GO" https://github.com/amnezia-vpn/amneziawg-go /src/go
-          cd /src/go && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/amneziawg-go-linux-${{ matrix.arch }} .
-          git clone --depth 1 -b "$AWG_TOOLS" https://github.com/amnezia-vpn/amneziawg-tools /src/tools
-          cd /src/tools/src && make LDFLAGS=-static && b=$(ls awg wg 2>/dev/null | head -1) && strip "$b" && cp "$b" /out/awg-linux-${{ matrix.arch }}
-          /out/awg-linux-${{ matrix.arch }} --version
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/out" -e AWG_GO -e AWG_TOOLS -e ARCH=${{ matrix.arch }} -e GOTOOLCHAIN=auto alpine:3.22 sh -ec '
+            apk add --no-cache go git make gcc musl-dev linux-headers bash
+            git clone -q --depth 1 -b "$AWG_GO" https://github.com/amnezia-vpn/amneziawg-go /src/go
+            cd /src/go && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/amneziawg-go-linux-$ARCH .
+            git clone -q --depth 1 -b "$AWG_TOOLS" https://github.com/amnezia-vpn/amneziawg-tools /src/tools
+            cd /src/tools/src && make LDFLAGS=-static
+            b=$(ls awg wg 2>/dev/null | head -1); strip "$b"; cp "$b" /out/awg-linux-$ARCH
+            /out/awg-linux-$ARCH --version; /out/amneziawg-go-linux-$ARCH --version || true
+          '
       - uses: actions/upload-artifact@v4
-        with: { name: "awg-${{ matrix.arch }}", path: /out/ }
+        with: { name: "awg-${{ matrix.arch }}", path: out/ }
   release:
     needs: build
     runs-on: ubuntu-24.04
