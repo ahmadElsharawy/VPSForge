@@ -8,11 +8,11 @@ _vpn_install_guest() {
     if command -v apt-get >/dev/null 2>&1; then
       export DEBIAN_FRONTEND=noninteractive
       apt-get -o Acquire::ForceIPv4=true update
-      apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends curl unzip ca-certificates qrencode openssl wireguard-tools iptables
+      apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends curl unzip tar ca-certificates qrencode openssl wireguard-tools iptables
     elif command -v apk >/dev/null 2>&1; then
-      apk add --no-cache curl unzip ca-certificates libqrencode-tools openssl wireguard-tools iptables
+      apk add --no-cache curl unzip tar ca-certificates libqrencode-tools openssl wireguard-tools iptables
     elif command -v dnf >/dev/null 2>&1; then
-      dnf install -y curl unzip ca-certificates qrencode openssl wireguard-tools iptables
+      dnf install -y curl unzip tar ca-certificates qrencode openssl wireguard-tools iptables
     else
       echo "Unsupported package manager."; exit 1
     fi
@@ -52,5 +52,6 @@ _vpn_install_guest() {
       rm -rf "$t"
     fi
     command -v qrencode >/dev/null && command -v openssl >/dev/null && /usr/local/bin/xray version >/dev/null && /usr/local/bin/hysteria version >/dev/null
-  ' </dev/null
+  ' </dev/null || return 1
+  _vpn_install_awg "$vps"
 }

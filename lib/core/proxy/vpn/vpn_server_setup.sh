@@ -9,6 +9,10 @@ vpn_server_setup() {
     || { echo "ERROR: could not write the WireGuard script inside $vps."; return 1; }
   vpn_guest_wg_collect_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'umask 077; mkdir -p "$D"; cat > "$D/wg_collect.sh"' \
     || { echo "ERROR: could not write the WireGuard counter script inside $vps."; return 1; }
+  vpn_guest_awg_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'umask 077; mkdir -p "$D"; cat > "$D/awg_apply.sh"' \
+    || { echo "ERROR: could not write the AmneziaWG script inside $vps."; return 1; }
+  vpn_guest_awg_collect_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'umask 077; mkdir -p "$D"; cat > "$D/awg_collect.sh"' \
+    || { echo "ERROR: could not write the AmneziaWG counter script inside $vps."; return 1; }
   vpn_guest_apply_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" --env TLS_SNI="$(vpn_get_sni "$vps" tls)" --env HY_SNI="$(vpn_get_sni "$vps" hy)" -- sh -c '
     set -e
     umask 077

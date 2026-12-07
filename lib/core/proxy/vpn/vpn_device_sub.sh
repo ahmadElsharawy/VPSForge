@@ -1,5 +1,5 @@
 #!/bin/bash
-# Print the three links of one device (Reality, Hysteria2, VLESS+TLS), one per line.
+# Print the links of one device (Reality, Hysteria2, VLESS+TLS and the two router links), one per line.
 #   vpn_device_sub <vps> <device>
 vpn_device_sub() {
   local vps="${1:?vps}" name="${2:?name}" ext line id used limit expires keys

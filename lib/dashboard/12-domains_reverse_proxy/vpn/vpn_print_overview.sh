@@ -7,10 +7,12 @@ vpn_print_overview() {
     [ -n "$row" ] || continue
     any=1
     vps="${row%%|*}"; port="${row#*|}"
-    local wg_port wg_txt=""
+    local wg_port awg_port wg_txt="" awg_txt=""
     wg_port=$(vpn_get_wg_port "$vps")
+    awg_port=$(vpn_get_awg_port "$vps")
     [ -n "$wg_port" ] && wg_txt=", WireGuard UDP $wg_port"
-    echo "VPN on $vps   ->  ${PUBLIC_IP:-SERVER}  Reality TCP $port, Hysteria2 UDP $(vpn_get_hy_port "$vps"), TLS TCP $((port + VPN_TLS_PORT_OFFSET))$wg_txt"
+    [ -n "$awg_port" ] && awg_txt=", AmneziaWG UDP $awg_port"
+    echo "VPN on $vps   ->  ${PUBLIC_IP:-SERVER}  Reality TCP $port, Hysteria2 UDP $(vpn_get_hy_port "$vps"), TLS TCP $((port + VPN_TLS_PORT_OFFSET))$wg_txt$awg_txt"
     while IFS= read -r line; do
       [ -n "$line" ] || continue
       IFS='|' read -r dev_name dev_ip dev_mac ago used limit expires state <<< "$line"

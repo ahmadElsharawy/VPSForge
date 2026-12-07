@@ -24,6 +24,7 @@ if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n
     echo "HY_PORT='$HY_PORT'"
     echo "HY_MASQ='$HY_MASQ'"
     echo "WG_PORT='${WG_PORT:-}'"
+    echo "AWG_PORT='${AWG_PORT:-}'"
   } > apply.env.new
   mv -f apply.env.new apply.env
 elif [ -f apply.env ]; then
@@ -158,6 +159,10 @@ fi
 # Only for a VPN that has a WireGuard port; a problem here never stops Xray or Hysteria2.
 if [ -n "${WG_PORT:-}" ] && [ -f wg_apply.sh ]; then
   sh wg_apply.sh || echo "WARNING: WireGuard did not start (Xray is running)." >&2
+fi
+# AmneziaWG: userspace awg0 interface and service; a problem here never stops Xray, WireGuard or Hysteria2.
+if [ -n "${AWG_PORT:-}" ] && [ -f awg_apply.sh ]; then
+  sh awg_apply.sh || echo "WARNING: AmneziaWG did not start (Xray is running)." >&2
 fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.
 if [ -z "$hy_users" ]; then

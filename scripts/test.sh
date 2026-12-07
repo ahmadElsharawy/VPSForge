@@ -324,10 +324,12 @@ t "label used more than the limit" "1.2.3.4-v1-unl-0GB" "$(_vpn_label_from v1 99
 t "label days left" "1.2.3.4-v1-30d-unl" "$(_vpn_label_from v1 0 0 $(( $(date +%s) + 30 * 86400 - 60 )))"
 t "label time is over" "1.2.3.4-v1-0d-unl" "$(_vpn_label_from v1 0 0 1000)"
 links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443)
-t "three links" "3" "$(wc -l <<< "$links" | tr -d ' ')"
+t "five links" "5" "$(wc -l <<< "$links" | tr -d ' ')"
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
+t "router reality link uses randomized" "yes" "$(sed -n 4p <<< "$links" | grep -q 'fp=randomized.*#L-REALITY-ROUTER$' && echo yes)"
+t "router tls link has no fingerprint" "yes" "$(sed -n 5p <<< "$links" | grep -q '#L-TLS-ROUTER$' && ! sed -n 5p <<< "$links" | grep -q 'fp=' && echo yes)"
 unset PUBLIC_IP links
 
 # VPN SNI names
@@ -335,6 +337,23 @@ t "sni ok" ok "$(is_valid_vpn_sni www.microsoft.com && echo ok || echo bad)"
 t "sni with scheme refused" bad "$(is_valid_vpn_sni https://www.microsoft.com && echo ok || echo bad)"
 t "sni with space refused" bad "$(is_valid_vpn_sni 'a b.com' && echo ok || echo bad)"
 t "sni single word refused" bad "$(is_valid_vpn_sni localhost && echo ok || echo bad)"
+
+# VPN AmneziaWG port picker (_vpn_pick_awg_port)
+awg_rules_bak="${PORT_FORWARD_RULES_FILE:-}"
+PORT_FORWARD_RULES_FILE=$(mktemp)
+host_port_owner() { echo ""; }
+iptables() { echo ""; }
+t "awg port picker: picks first free port (443)" "443" "$(_vpn_pick_awg_port 9999)"
+host_port_owner() { [ "$1" = "443" ] && [ "$2" = "udp" ] && echo "xray" || true; }
+printf 'udp|0.0.0.0|2053|10.0.0.5|51821\n' > "$PORT_FORWARD_RULES_FILE"
+iptables() { echo "-A PREROUTING -p udp -m udp --dport 4443 -j DNAT --to-destination 10.0.0.6:51821"; }
+t "awg port picker: skips host, rules-file, and live iptables ports" "8443" "$(_vpn_pick_awg_port 9999)"
+host_port_owner() { echo "busy"; }
+t "awg port picker: returns fallback when all ports busy" "9999" "$(_vpn_pick_awg_port 9999)"
+unset -f host_port_owner iptables
+rm -f "$PORT_FORWARD_RULES_FILE"
+PORT_FORWARD_RULES_FILE="$awg_rules_bak"
+unset awg_rules_bak
 
 # tunnel records (fake incus keeps the metadata in a file)
 tunnel_store=$(mktemp)

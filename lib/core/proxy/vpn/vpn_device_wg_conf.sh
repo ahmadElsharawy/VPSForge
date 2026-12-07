@@ -15,6 +15,7 @@ vpn_device_wg_conf() {
   IFS='|' read -r priv pub ip <<< "$(sed -n 2p <<< "$out")"
   [ -n "$srv_pub" ] && [ -n "$priv" ] && [ -n "$ip" ] || return 1
   [ -n "${PUBLIC_IP:-}" ] || get_public_ip >/dev/null 2>&1
-  printf '[Interface]\nPrivateKey = %s\nAddress = %s/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = %s\nEndpoint = %s:%s\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25\n' \
+  # MTU 1340 measured best on WAN path 1480 + container eth0 1420 (safe for nested NAT; lower to 1280 if needed).
+  printf '[Interface]\nPrivateKey = %s\nAddress = %s/32\nDNS = 1.1.1.1\nMTU = 1340\n\n[Peer]\nPublicKey = %s\nEndpoint = %s:%s\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25\n' \
     "$priv" "$ip" "$srv_pub" "$PUBLIC_IP" "$wg_ext"
 }
