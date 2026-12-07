@@ -4,8 +4,14 @@
 # measured 3.5x faster than WireGuard on a 1-CPU ARM server.
 VPN_XRAY_VERSION="v26.11.9"           # tested release from github.com/XTLS/Xray-core
 VPN_HY_VERSION="v2.13.0"              # tested release from github.com/apernet/hysteria (checked against its hashes.txt)
-VPN_AWG_GO_VERSION="v3.1.20261116"    # latest tag from github.com/amnezia-vpn/amneziawg-go (source-only; no prebuilt GitHub release assets)
-VPN_AWG_TOOLS_VERSION="v3.1.20260812" # latest release from github.com/amnezia-vpn/amneziawg-tools (amd64 prebuilt zip; arm64 built from source)
+VPN_AWG_GO_VERSION="v3.1.20261116"    # github.com/amnezia-vpn/amneziawg-go tag (built by .github/workflows/awg-build.yml)
+VPN_AWG_TOOLS_VERSION="v3.1.20260812" # github.com/amnezia-vpn/amneziawg-tools tag (same workflow)
+VPN_AWG_RELEASE_URL="https://github.com/ahmadElsharawy/VPSForge/releases/download/awg-${VPN_AWG_GO_VERSION}-${VPN_AWG_TOOLS_VERSION}"
+# sha256 of each static file in that release (its SHA256SUMS); a rebuild must update these
+VPN_AWG_SHA256="amneziawg-go-linux-amd64=cd1be2ceca9aab244a6cffa77bb9fa01875e5cdff4f7811605636873e113e6a8
+amneziawg-go-linux-arm64=9751c89b276b22d4568fe2893684790ca08bec5a09f6b10a55dbb1d59de6ddb3
+awg-linux-amd64=93f4fca975d6093caa3551889b9cf3a53589c41b97533d1823201182b2d7ee18
+awg-linux-arm64=a8c592aad0606259319dfcd78fe3f46782673c3cc2396846d3aaf1931d711170"
 VPN_INNER_PORT=8443                   # port Xray listens on inside the VPS (TCP)
 VPN_GUEST_DIR="/etc/vpsforge-vpn"     # config, keys, device list inside the VPS
 VPN_SUB_DIR="/opt/vpsforge/vpn-sub"   # on the server, one folder per VPN (by its public port): subscription tokens, files, QR pages
