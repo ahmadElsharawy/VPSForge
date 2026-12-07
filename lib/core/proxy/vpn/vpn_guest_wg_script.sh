@@ -69,6 +69,7 @@ ip link show wg0 >/dev/null 2>&1 || ip link add wg0 type wireguard || { echo "WA
 ip addr replace 10.66.66.1/24 dev wg0
 wg syncconf wg0 wg0.setconf.new || { echo "WARNING: WireGuard refused its config." >&2; exit 1; }
 mv -f wg0.setconf.new wg0.setconf
+ip link set wg0 mtu 1340   # the same MTU as the client configs
 ip link set wg0 up
 # 4) forwarding and NAT for the tunnel; private networks are refused (the same list as the Hysteria2 ACL)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
@@ -79,6 +80,12 @@ iptables -t nat -C POSTROUTING -s 10.66.66.0/24 -o "$out" -j MASQUERADE 2>/dev/n
 for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do
   iptables -C FORWARD -i wg0 -d "$net" -j REJECT 2>/dev/null || iptables -I FORWARD -i wg0 -d "$net" -j REJECT
 done
+# this server's public address, the gateway and this VPS's own addresses (blocked_ips.txt, made by apply.sh)
+[ -f blocked_ips.txt ] || : > blocked_ips.txt
+while read -r bip; do
+  [ -n "$bip" ] || continue
+  iptables -C FORWARD -i wg0 -d "$bip" -j REJECT 2>/dev/null || iptables -I FORWARD -i wg0 -d "$bip" -j REJECT
+done < blocked_ips.txt
 iptables -C FORWARD -i wg0 -j ACCEPT 2>/dev/null || iptables -A FORWARD -i wg0 -j ACCEPT
 iptables -C FORWARD -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
   || iptables -A FORWARD -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT

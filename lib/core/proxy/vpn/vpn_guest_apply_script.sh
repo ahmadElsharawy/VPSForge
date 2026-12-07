@@ -1,11 +1,11 @@
 #!/bin/bash
 # Print the script that lives inside the VPS (/etc/vpsforge-vpn/apply.sh).
 # It builds Xray's config.json (VLESS+Reality and VLESS+TLS inbounds) and Hysteria2's hy.yaml from
-# devices.txt (devices that are switched off are left out of all three), checks the Xray config,
+# devices.txt (devices that are switched off are left out of every protocol), checks the Xray config,
 # and (re)starts the vpsforge-vpn (Xray) and vpsforge-hy2 (Hysteria2) services, which also start
 # again after a reboot. A failing config never takes down the service that already works.
 # Run inside the VPS with:
-#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> sh apply.sh
+#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> [WG_PORT AWG_PORT SB_PORT] sh apply.sh
 vpn_guest_apply_script() {
   cat <<'EOF_APPLY'
 #!/bin/sh
@@ -16,7 +16,10 @@ umask 077
 # The settings come from the server (vpn_guest_apply). They are saved here, so a run started from
 # inside the VPS (check.sh switching a device off) builds exactly the same configs.
 if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n "${HY_MASQ:-}" ]; then
+  # this server's public address: kept from the last run when this one did not get it
+  [ -n "${HOST_IP:-}" ] || HOST_IP=$(sed -n "s/^HOST_IP='\(.*\)'\$/\1/p" apply.env 2>/dev/null)
   {
+    echo "HOST_IP='${HOST_IP:-}'"
     echo "PORT='$PORT'"
     echo "SNI='$SNI'"
     echo "API='$API'"
@@ -25,6 +28,7 @@ if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n
     echo "HY_MASQ='$HY_MASQ'"
     echo "WG_PORT='${WG_PORT:-}'"
     echo "AWG_PORT='${AWG_PORT:-}'"
+    echo "SB_PORT='${SB_PORT:-}'"
   } > apply.env.new
   mv -f apply.env.new apply.env
 elif [ -f apply.env ]; then
@@ -35,6 +39,32 @@ for v in PORT SNI API TLS_PORT HY_PORT HY_MASQ; do
   [ -n "$val" ] || { echo "ERROR: VPN setting $v is missing; nothing was changed." >&2; exit 1; }
 done
 touch devices.txt
+# Addresses VPN users must never reach, besides the private ranges every protocol rejects: this server's public
+# address, the gateway (the host's bridge address) and this VPS's own addresses. One per line; Xray, Hysteria2,
+# sing-box, WireGuard and AmneziaWG all read this file (so does the start after a reboot).
+{
+  [ -z "${HOST_IP:-}" ] || echo "$HOST_IP"
+  ip -4 route show default 2>/dev/null | awk '{ print $3; exit }'
+  ip -4 -o addr show scope global 2>/dev/null | awk '{ sub("/.*", "", $4); print $4 }'
+} | awk 'NF && !seen[$0]++' > blocked_ips.txt
+blk=""
+while read -r bip; do
+  [ -n "$bip" ] || continue
+  blk="$blk, \"$bip\""
+done < blocked_ips.txt
+# TCP tuning of this VPS (its own network namespace): BBR with bigger buffers. Settings the kernel refuses
+# (BBR not loaded on the host, a read-only value) are skipped. Saved in sysctl.d so a reboot keeps them.
+if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
+  mkdir -p /etc/sysctl.d 2>/dev/null || true
+  {
+    echo "net.ipv4.tcp_congestion_control=bbr"
+    echo "net.ipv4.tcp_rmem=4096 131072 16777216"
+    echo "net.ipv4.tcp_wmem=4096 65536 16777216"
+  } > /etc/sysctl.d/99-vpsforge-vpn.conf 2>/dev/null || true
+  sysctl -q -w net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1 || true
+  sysctl -q -w net.ipv4.tcp_rmem="4096 131072 16777216" >/dev/null 2>&1 || true
+  sysctl -q -w net.ipv4.tcp_wmem="4096 65536 16777216" >/dev/null 2>&1 || true
+fi
 # count what was used so far: restarting Xray clears its counters
 if [ -f check.sh ]; then sh check.sh collect >/dev/null 2>&1 || true; fi
 clients=""
@@ -75,7 +105,9 @@ cat > config.new.json <<EOC
      "settings": {"address": "127.0.0.1"}}
   ],
   "outbounds": [{"protocol": "freedom", "tag": "direct"}, {"protocol": "blackhole", "tag": "block"}],
-  "routing": {"rules": [{"type": "field", "inboundTag": ["api"], "outboundTag": "api"}]}
+  "routing": {"domainStrategy": "IPIfNonMatch", "rules": [
+    {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},
+    {"type": "field", "outboundTag": "block", "ip": ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10"$blk]}]}
 }
 EOC
 out=$(/usr/local/bin/xray run -test -c config.new.json 2>&1) || { echo "$out" | tail -3; rm -f config.new.json; exit 1; }
@@ -88,7 +120,7 @@ while IFS='|' read -r name id mode f4 f5 limit expires state; do
   echo "vless-in $name $id flow" >> clients.new
   echo "vless-tls-in $name $id noflow" >> clients.new
 done < devices.txt
-sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid"
+sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk"
 xray_up=0
 for c in /proc/[0-9]*/comm; do
   read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && xray_up=1 && break
@@ -164,6 +196,10 @@ fi
 if [ -n "${AWG_PORT:-}" ] && [ -f awg_apply.sh ]; then
   sh awg_apply.sh || echo "WARNING: AmneziaWG did not start (Xray is running)." >&2
 fi
+# sing-box (Reality for routers): its own service; a problem here never stops the other protocols.
+if [ -n "${SB_PORT:-}" ] && [ -f sb_apply.sh ]; then
+  sh sb_apply.sh || echo "WARNING: sing-box did not start (Xray is running)." >&2
+fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.
 if [ -z "$hy_users" ]; then
   # no device is on: Hysteria2 refuses an empty user list, so it is simply stopped
@@ -185,12 +221,17 @@ fi
   echo "  proxy:"
   echo "    url: $HY_MASQ"
   echo "    rewriteHost: true"
-  # like Xray: VPN users reach the internet only, never this server, the other VPSs or the cloud metadata service
+  # like Xray: VPN users reach the internet only, never this server, its public address, the other VPSs or the cloud metadata service
+  # BBR instead of Brutal: the server ignores the bandwidth the client asks for (measured on a router: Brutal 2-4 Mbps, BBR 15)
+  echo "ignoreClientBandwidth: true"
   echo "acl:"
   echo "  inline:"
   for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 ::1/128 fc00::/7 fe80::/10; do
     echo "    - reject($net)"
   done
+  while read -r bip; do
+    [ -n "$bip" ] && echo "    - reject($bip)"
+  done < blocked_ips.txt
   echo "    - direct(all)"
 } > hy.yaml.new
 # Hysteria2 login: apps send either "<uuid>" or "<name>:<uuid>" (v2rayNG and the official

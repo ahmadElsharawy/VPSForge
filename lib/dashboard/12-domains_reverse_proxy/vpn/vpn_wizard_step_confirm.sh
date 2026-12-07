@@ -5,7 +5,7 @@ vpn_wizard_step_confirm() {
   echo
   echo "Step 4 of 4 - Confirm"
   echo "  VPS:          $VW_VPS"
-  echo "  Server port:  ${PUBLIC_IP:-SERVER}:$VW_PORT (TCP Reality), Hysteria2 on UDP $(_vpn_pick_hy_port "$VW_PORT"), VLESS+TLS on $((VW_PORT + VPN_TLS_PORT_OFFSET)) (TCP), WireGuard on UDP $(_vpn_pick_wg_port "$VW_PORT"), AmneziaWG on UDP $(_vpn_pick_awg_port "$VW_PORT"), QR page on $((VW_PORT + 1))"
+  echo "  Server port:  ${PUBLIC_IP:-SERVER}:$VW_PORT (TCP Reality), Hysteria2 on UDP $(_vpn_pick_hy_port "$VW_PORT"), VLESS+TLS on $((VW_PORT + VPN_TLS_PORT_OFFSET)) (TCP), WireGuard on UDP $(_vpn_pick_wg_port "$VW_PORT"), AmneziaWG on UDP $(_vpn_pick_awg_port "$VW_PORT"), sing-box Reality for routers on TCP $(_vpn_pick_sb_port "$VW_PORT"), QR page on $((VW_PORT + 1))"
   echo "  SNI:          Reality $VW_SNI | TLS $VW_TLS_SNI | Hysteria2 $VW_HY_SNI"
   echo "  Type:         5 protocols per device: VLESS+Reality, VLESS+TLS, Hysteria2, WireGuard and AmneziaWG"
   read -r -p "Create the VPN? [Y/n, 0=Back]: " answer </dev/tty

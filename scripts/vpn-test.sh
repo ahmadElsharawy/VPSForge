@@ -1,11 +1,11 @@
 #!/bin/bash
-# VPN test on a REAL host (Reality, Hysteria2 and VLESS+TLS):   sudo bash scripts/vpn-test.sh
+# VPN test on a REAL host (Reality, Hysteria2, VLESS+TLS and sing-box Reality):   sudo bash scripts/vpn-test.sh
 # Makes two test VPSs (vpnt-s = VPN server, vpnt-c = a "device" running Xray and Hysteria2 clients),
 # connects with all three protocols, checks none reaches a private address, limits, the QR page and removal.
 # The two test VPSs are kept for the next run (faster); CLEAN=1 removes them at the end.
 set -uo pipefail
 LIB_DIR="${LIB_DIR:-/opt/vpsforge/lib}"
-S=vpnt-s; C=vpnt-c; PORT="${VPN_TEST_PORT:-51990}"   # VPN_TEST_PORT=... on a server whose real VPN uses 51990
+S=vpnt-s; C=vpnt-c; X=vpnt-x; PORT="${VPN_TEST_PORT:-51990}"   # VPN_TEST_PORT=... on a server whose real VPN uses 51990
 PASS=0; FAILN=0
 export TERM=dumb
 source "$LIB_DIR/load_vpsforge_lib.sh"; load_vpsforge_lib "$LIB_DIR"
@@ -15,17 +15,18 @@ for f in "$(dirname "$0")/lib/vpn-test"/*.sh; do . "$f"; done
 vpn_remove "$S" >/dev/null 2>&1 || true   # leftovers of an earlier run (the VPSs themselves are reused)
 
 echo "-- create two test VPSs"
-for v in "$S" "$C"; do
+for v in "$S" "$C" "$X"; do
   if incus info "$v" >/dev/null 2>&1; then
     incus start "$v" >/dev/null 2>&1 || true; echo "PASS  reuse $v"
   else
     n=$(next_num); ok "create $v" create_vps "$v" "$n" 512 "$(vps_fixed_port "$n")" limited unlimited "" unlimited "" unlimited "" "$VPS_IMAGE" unlimited 0 0 n
   fi
 done
-SIP=$(get_ip "$S"); CIP=$(get_ip "$C")
+SIP=$(get_ip "$S"); CIP=$(get_ip "$C"); XIP=$(get_ip "$X")
+HOSTIF=$(ip -4 route get 1.1.1.1 | sed -n "s/.* src \([0-9.]*\).*/\1/p" | head -1)
 # VPSForge keeps VPSs apart (isolation); a real device comes from outside the server.
 # For this test only, let the "device" VPS reach the VPN VPS (removed again at the end).
-[ -n "$SIP" ] && [ -n "$CIP" ] && iso_open
+[ -n "$SIP" ] && [ -n "$CIP" ] && [ -n "$XIP" ] && iso_open
 
 echo "-- create the VPN"
 TSNI="${VPN_TEST_SNI:-$VPN_SNI}"   # VPN_TEST_SNI=www.microsoft.com tests a chosen disguise site
@@ -35,6 +36,9 @@ ok "SNI saved on the VPS" test "$(vpn_get_sni "$S")" = "$TSNI"
 ok "Xray runs inside the VPS" incus exec "$S" -- pgrep -x xray
 ok "VPN port saved on the VPS" test "$(vpn_get_port "$S")" = "$PORT"
 ok "TCP $PORT forwarded to the VPS" t_fwd
+SBP=$(vpn_get_sb_port "$S")
+ok "sing-box port saved (VPN port - 10000 when it is 1024 or more)" test "$SBP" = "$((PORT - 10000))" -o "$PORT" -lt 11024
+ok "sing-box TCP $SBP forwarded to its inner port" grep -q "^tcp|0.0.0.0|$SBP|$SIP|$VPN_SB_INNER_PORT" "$PORT_FORWARD_RULES_FILE"
 ok "forward listed in menu 11 file" grep -q "^tcp|0.0.0.0|$PORT|$SIP|$PORT" "$PORT_FORWARD_RULES_FILE"
 ok "vpn_all_vps lists it" t_listed
 no "a second VPN on the same VPS is refused" vpn_create "$S" 51980
@@ -43,10 +47,16 @@ ok "the first VPN is still there" incus exec "$S" -- pgrep -x xray
 echo "-- devices"
 ok "add device phone (unlimited)" vpn_add_device "$S" phone 0 0
 ok "add device laptop (50 GB, 30 days)" vpn_add_device "$S" laptop 50 30
+# sing-box refuses an empty user list, so it only runs once a device exists
+ok "sing-box runs inside the VPS" incus exec "$S" -- pgrep -x sing-box
+ok "sing-box service starts at boot" incus exec "$S" -- systemctl is-enabled vpsforge-singbox
+ok "sing-box listens on its inner port" incus exec "$S" -- sh -c "ss -tln | grep -q ':$VPN_SB_INNER_PORT '"
 no "same name refused" vpn_add_device "$S" laptop 0 0
 no "bad name refused" vpn_add_device "$S" "bad name" 0 0
 ok "2 devices listed" test "$(vpn_list_devices "$S" | wc -l)" = "2"
 LINK=$(vpn_device_link "$S" phone)
+ok "device has 5 links incl. -REALITY-ROUTER to the sing-box port with fp=randomized" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$SBP?.*flow=xtls-rprx-vision.*fp=randomized.*#.*-REALITY-ROUTER$")" = "1"
+ok "sing-box config has the devices' UUIDs, the Xray Reality key, short id and SNI" t_sb_conf
 ok "the link carries the chosen SNI" grep -q "sni=$TSNI&" <<< "$LINK"
 ok "phone link: vless, Reality, name IP-VPS-unl-unl" t_link
 ok "laptop link name IP-VPS-30d-50GB" t_label
@@ -67,11 +77,34 @@ ok "phone goes online through Hysteria2" online_via 1081
 client_up_tls phone
 ok "phone goes online through VLESS+TLS" online_via 1082
 private_targets_up
-ok "Reality cannot reach private addresses" private_blocked 1080
-ok "Hysteria2 cannot reach private addresses" private_blocked 1081
-ok "VLESS+TLS cannot reach private addresses" private_blocked 1082
+ok "Reality cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1080
+ok "Hysteria2 cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1081
+ok "VLESS+TLS cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1082
 private_targets_down
 in_c 'pkill -x hysteria; pkill -f "[x]ray run -c /root/t.json"' >/dev/null 2>&1
+
+echo "-- sing-box Reality (router link): online, counted in usage, private addresses blocked"
+client_up_sb phone
+ok "phone goes online through sing-box Reality" online_via 1083
+ok "sing-box traffic is counted in the device usage" t_sb_used
+private_targets_up
+ok "sing-box cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1083
+private_targets_down
+in_c 'pkill -f "[x]ray run -c /root/tsb.json"' >/dev/null 2>&1
+
+echo "-- WireGuard and AmneziaWG: internet works, this server / other VPSs / the VPN VPS are closed"
+ok "firewall inside the VPN VPS closes wg0 and awg0 to private ranges, this server and the VPS itself" t_fw_rules
+ok "WireGuard tunnel comes up on the device" client_up_tun wg phone
+ok "phone goes online through WireGuard" online_tun wgt
+private_targets_up
+ok "WireGuard cannot reach this server, other VPSs or private addresses" private_blocked wgt
+private_targets_down
+ok "AmneziaWG tunnel comes up on the device" client_up_tun awg phone
+ok "phone goes online through AmneziaWG" online_tun awgt
+private_targets_up
+ok "AmneziaWG cannot reach this server, other VPSs or private addresses" private_blocked awgt
+private_targets_down
+tun_down
 
 echo "-- data limit and days"
 ok "give phone a 1 GB limit" vpn_set_device_limits "$S" phone 1 0
@@ -81,7 +114,8 @@ ok "phone is switched off after its 1 GB" t_state phone off-data
 no "phone can no longer go online" online
 client_up_hy phone; no "phone can no longer go online through Hysteria2" online_via 1081
 client_up_tls phone; no "phone can no longer go online through VLESS+TLS" online_via 1082
-in_c 'pkill -x hysteria; pkill -f "[x]ray run -c /root/t.json"' >/dev/null 2>&1
+client_up_sb phone; no "phone can no longer go online through sing-box" online_via 1083
+in_c 'pkill -x hysteria; pkill -f "[x]ray run -c /root/t.json"; pkill -f "[x]ray run -c /root/tsb.json"' >/dev/null 2>&1
 ok "renew phone (unlimited)" vpn_set_device_limits "$S" phone 0 0
 ok "phone is on again" t_state phone on
 client_up phone
@@ -103,7 +137,7 @@ SUB=$(vpn_sub_url "$S" phone)
 ok "subscription address printed" test -n "$SUB"
 ok "subscription server runs" t_sub_service
 ok "firewall lets the subscription in" t_in
-ok "subscription gives the 4 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
+ok "subscription gives the 5 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
 ok "an app adding ?flag=... still gets it" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}?flag=1"
 no "wrong token is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/0123456789abcdef0123456789abcdef"
 no "a path trick is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/..%2ftokens"
@@ -136,12 +170,17 @@ vpn_sub_refresh "$S" >/dev/null 2>&1
 ok "laptop has a working subscription" t_sub "${LSUB/$PUBLIC_IP/127.0.0.1}"
 ok "remove a device" vpn_remove_device "$S" laptop
 ok "1 device left" test "$(vpn_list_devices "$S" | wc -l)" = "1"
+no "removed device is gone from sing-box" incus exec "$S" -- grep -q '"name":"laptop"' "$VPN_GUEST_DIR/sb.json"
 no "removed device is gone from Xray" incus exec "$S" -- grep -q '"email":"laptop"' "$VPN_GUEST_DIR/config.json"
 no "removed device's subscription link stops" curl -fsS -m 5 "${LSUB/$PUBLIC_IP/127.0.0.1}"
 ok "the other device's link still works" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
 ok "remove the VPN" vpn_remove "$S"
 no "Xray stopped" incus exec "$S" -- pgrep -x xray
 no "Xray program removed" incus exec "$S" -- test -e /usr/local/bin/xray
+no "sing-box stopped" incus exec "$S" -- pgrep -x sing-box
+no "sing-box program, service and counters removed" incus exec "$S" -- sh -c 'test -e /usr/local/bin/sing-box -o -e /etc/systemd/system/vpsforge-singbox.service || iptables -t mangle -S VPSF_SB'
+no "sing-box TCP forward is gone" grep -q "|$SBP|" "$PORT_FORWARD_RULES_FILE"
+no "sing-box port record is gone" test -n "$(vpn_get_sb_port "$S")"
 no "VPN record is gone" test -n "$(vpn_get_port "$S")"
 no "TCP forward is gone" t_fwd
 no "forward file is clean" grep -q "|$PORT|" "$PORT_FORWARD_RULES_FILE"

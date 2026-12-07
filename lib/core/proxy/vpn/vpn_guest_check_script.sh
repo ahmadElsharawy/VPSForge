@@ -11,9 +11,10 @@ D=/etc/vpsforge-vpn
 cd "$D" || exit 0
 [ -s devices.txt ] || exit 0
 touch usage.txt
-# WireGuard and AmneziaWG bytes go into usage.txt first (no-ops on a VPN without them)
+# WireGuard, AmneziaWG and sing-box bytes go into usage.txt first (no-ops on a VPN without them)
 [ -f wg_collect.sh ] && sh wg_collect.sh >/dev/null 2>&1 || true
 [ -f awg_collect.sh ] && sh awg_collect.sh >/dev/null 2>&1 || true
+[ -f sb_collect.sh ] && sh sb_collect.sh >/dev/null 2>&1 || true
 now=$(date +%s)
 /usr/local/bin/xray api statsquery --server="127.0.0.1:${API:-10085}" -pattern "user>>>" -reset 2>/dev/null > .stats || : > .stats
 # lines look like:  "name": "user>>>phone>>>traffic>>>downlink",   then   "value": "12345"

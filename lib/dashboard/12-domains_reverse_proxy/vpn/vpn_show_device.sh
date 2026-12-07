@@ -7,7 +7,8 @@ vpn_show_device() {
     echo
     echo "Connect '$name' (free apps: v2rayNG on Android, Streisand or V2Box on iPhone, v2rayN on Windows):"
     echo "1) Show QR code       phone: in the app tap + > Scan QR code"
-    echo "2) Show the links     3 links (Reality, Hysteria2, TLS); copy one, then in the app: + > Import from clipboard"
+    echo "2) Show the links     up to 5 links (Reality, Hysteria2, TLS, and for a router: -TLS-ROUTER and -REALITY-ROUTER); copy one, then in the app: + > Import from clipboard"
+    echo "                      routers: use the -ROUTER links (sing-box 1.14.8 or newer for -REALITY-ROUTER); AmneziaWG (6) is the fastest on a router"
     echo "3) Page with QR       a page (10 minutes) with the QR code, the links and the subscription link"
     echo "4) Subscription link  permanent: add it once in the app; Update shows the days and GB left (easiest)"
     echo "5) WireGuard          the .conf file and a QR code (WireGuard app or a router)"

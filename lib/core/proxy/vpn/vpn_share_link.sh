@@ -1,6 +1,6 @@
 #!/bin/bash
 # Make a short-lived page for one device: http://SERVER:<VPN port + 1>/<secret>/ shows one QR code of
-# its three links, its permanent subscription link (vpn_sub_url) and "Copy" buttons. The page is a
+# its links, its permanent subscription link (vpn_sub_url) and "Copy" buttons. The page is a
 # folder read by the VPN's permanent web server (vpn_sub_server_ensure); after <minutes> the server
 # deletes it. The subscription link keeps working. Sets VPN_SHARE_URL and VPN_SUB_URL, prints the page.
 #   vpn_share_link <vps> <device_name> [minutes]
@@ -21,7 +21,7 @@ vpn_share_link() {
   secret=$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')
   pd="$dir/pages/$secret"
   mkdir -p "$pd" && chmod 700 "$pd" || return 1
-  # the QR code holds the three links themselves: one scan adds all three (no download needed)
+  # the QR code holds the links themselves: one scan adds them all (no download needed)
   printf '%s' "$links" | incus exec "$vps" -- qrencode -t png -s 10 -m 2 -o - > "$pd/qr.png" 2>/dev/null
   [ -s "$pd/qr.png" ] || { rm -rf "$pd"; echo "ERROR: could not make the QR code."; return 1; }
   local scheme="http"

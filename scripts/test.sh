@@ -323,8 +323,10 @@ t "label under 10 GB has a decimal" "1.2.3.4-v1-unl-2.5GB" "$(_vpn_label_from v1
 t "label used more than the limit" "1.2.3.4-v1-unl-0GB" "$(_vpn_label_from v1 99999999999 10 0)"
 t "label days left" "1.2.3.4-v1-30d-unl" "$(_vpn_label_from v1 0 0 $(( $(date +%s) + 30 * 86400 - 60 )))"
 t "label time is over" "1.2.3.4-v1-0d-unl" "$(_vpn_label_from v1 0 0 1000)"
-links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443)
-t "four links" "4" "$(wc -l <<< "$links" | tr -d ' ')"
+links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 41990)
+t "five links" "5" "$(wc -l <<< "$links" | tr -d ' ')"
+t "four links without a sing-box port" "4" "$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 | wc -l | tr -d ' ')"
+t "sing-box router link" "vless://ID@1.2.3.4:41990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=randomized&pbk=PUB&sid=SID&type=tcp#L-REALITY-ROUTER" "$(sed -n 5p <<< "$links")"
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
@@ -454,6 +456,43 @@ t "details format cpu shows cap" ok "$r"
 
 unset -f incus get_host_cpu_count get_vps_ram_limit_mb get_vps_disk_limit_gb get_vps_network_limit_mbit get_vps_user get_vps_password
 unset fake_cfg
+
+# VPN sing-box port picker (_vpn_pick_sb_port): VPN port - 10000, else the fallback list
+sb_rules_bak="${PORT_FORWARD_RULES_FILE:-}"
+PORT_FORWARD_RULES_FILE=$(mktemp)
+VPN_TLS_PORT_OFFSET=10000
+host_port_owner() { echo ""; }
+iptables() { echo ""; }
+t "sb port picker: VPN port - 10000" "41990" "$(_vpn_pick_sb_port 51990)"
+t "sb port picker: 46000 gives 36000" "36000" "$(_vpn_pick_sb_port 46000)"
+t "sb port picker: low VPN port uses the fallback list" "8443" "$(_vpn_pick_sb_port 8000)"
+printf 'tcp|0.0.0.0|41990|10.0.0.5|18445
+' > "$PORT_FORWARD_RULES_FILE"
+t "sb port picker: skips a port in the rules file" "8443" "$(_vpn_pick_sb_port 51990)"
+host_port_owner() { [ "$1" = "8443" ] && echo "xray" || true; }
+iptables() { echo "-A PREROUTING -p tcp -m tcp --dport 2096 -j DNAT --to-destination 10.0.0.6:18445"; }
+t "sb port picker: skips host and live iptables ports" "2087" "$(_vpn_pick_sb_port 51990)"
+host_port_owner() { echo "busy"; }
+t "sb port picker: prints nothing when all ports are busy" "" "$(_vpn_pick_sb_port 51990)"
+unset -f host_port_owner iptables
+rm -f "$PORT_FORWARD_RULES_FILE"
+PORT_FORWARD_RULES_FILE="$sb_rules_bak"
+unset sb_rules_bak
+
+# VPN scripts that live inside the VPS: syntax and the sing-box parts
+for gs in vpn_guest_sb_script vpn_guest_sb_collect_script vpn_guest_apply_script vpn_guest_check_script; do
+  t "$gs is valid sh" "ok" "$("$gs" | sh -n 2>/dev/null && echo ok || echo bad)"
+done
+t "apply script runs sb_apply.sh before Hysteria2" "yes" "$(vpn_guest_apply_script | awk '/sh sb_apply.sh/ { a = NR } /^# Hysteria2: its own service/ { h = NR } END { print (a && h && a < h) ? "yes" : "no" }')"
+t "hy.yaml uses BBR (ignoreClientBandwidth)" "yes" "$(vpn_guest_apply_script | grep -q 'ignoreClientBandwidth: true' && echo yes)"
+t "check script collects sing-box bytes" "yes" "$(vpn_guest_check_script | grep -q 'sh sb_collect.sh' && echo yes)"
+t "sing-box checksums cover amd64 and arm64" "2" "$(printf '%s
+' "$VPN_SB_SHA256" | grep -cE '^(amd64|arm64)=[0-9a-f]{64}$')"
+
+t "xray routes private ranges and this server's addresses to block" "yes" "$(vpn_guest_apply_script | grep -q '"outboundTag": "block", "ip": \["0.0.0.0/8", "10.0.0.0/8".*"127.0.0.0/8".*\$blk\]' && echo yes)"
+t "hysteria2 acl rejects the blocked addresses" "yes" "$(vpn_guest_apply_script | grep -q 'reject(\$bip)' && echo yes)"
+t "sing-box rejects private and blocked addresses" "yes" "$(vpn_guest_sb_script | grep -q 'ip_is_private' && vpn_guest_sb_script | grep -q '100.64.0.0/10.*\$blk' && echo yes)"
+t "wireguard and amneziawg forward-reject the blocked addresses" "2" "$(( $(vpn_guest_wg_script | grep -c 'blocked_ips.txt') / 3 + $(vpn_guest_awg_script | grep -c 'blocked_ips.txt') / 3 ))"
 
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]

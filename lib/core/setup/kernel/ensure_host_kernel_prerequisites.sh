@@ -8,7 +8,7 @@ ensure_host_kernel_prerequisites() {
   local mod
 
   for mod in overlay br_netfilter ip_tables ip6_tables iptable_nat ip6table_nat \
-             nf_nat nf_conntrack xt_conntrack bridge veth fuse tun wireguard; do
+             nf_nat nf_conntrack xt_conntrack bridge veth fuse tun wireguard tcp_bbr sch_fq; do
     modprobe "$mod" >/dev/null 2>&1 || true
   done
 
@@ -28,7 +28,10 @@ veth
 fuse
 tun
 wireguard
+tcp_bbr
+sch_fq
 EOF
 
   _apply_host_nesting_sysctl
+  _apply_host_net_sysctl
 }

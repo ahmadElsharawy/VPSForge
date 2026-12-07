@@ -1,7 +1,7 @@
-# VPSForge v4.1.0
+# VPSForge v4.4.0
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v4.1.0-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v4.4.0-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Ubuntu%2022.04%20|%2024.04-orange?style=for-the-badge&logo=ubuntu" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Incus%20System%20Containers-brightgreen?style=for-the-badge&logo=linux" alt="Backend" />
   <img src="https://img.shields.io/badge/Storage-BTRFS%20CoW-red?style=for-the-badge&logo=disk" alt="Storage" />
@@ -15,6 +15,23 @@
 VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-tenant VPS virtualization node. By marrying **Incus** (system containers) with **BTRFS** Copy-on-Write storage, **iptables** NAT rules, **Caddy** auto-SSL reverse proxying, and **Traffic Control (tc)** bandwidth shaping, VPSForge provides the full isolation and features of a commercial hypervisor at near-zero virtualization overhead.
 
 ---
+
+## ✨ What's new in v4.4.0
+
+- **sing-box Reality for weak routers:** every VPN gets a sixth protocol, a second VLESS+Reality server run by sing-box (v1.14.8, pinned and sha256-checked). It uses the same devices, UUIDs, Reality keys, short id and SNI as the Xray Reality, so nothing changes for existing devices except one more link, `...-REALITY-ROUTER` (fp=randomized). Xray's Reality always picks AES-GCM, which is slow on router CPUs without AES (MT7621: 36 Mbps); sing-box picks ChaCha20 for such a client (60 Mbps measured). Routers need **sing-box 1.14.8 or newer**.
+  - Its public TCP port is the VPN port minus 10000 (46000 -> 36000), else the first free one of 8443, 2096, 2087, 2083, 2053, 4443, 8880, 8080, 9443. Old VPNs get it with VPN menu 7 > Edit > 8.
+  - Its traffic counts in each device's data usage and the data limit switches it off too (per-device iptables counters, exact).
+- **The link set per device:** `-REALITY` (apps), `-HY2`, `-TLS` (apps), `-TLS-ROUTER` (no fingerprint, ChaCha20 on Xray) and `-REALITY-ROUTER` (sing-box). Routers should use the two `-ROUTER` links; **AmneziaWG is the fastest on a router** (about line speed).
+- **Hysteria2 uses BBR** (`ignoreClientBandwidth`) instead of Brutal: measured on a router, Brutal gave 2-4 Mbps and BBR 15.
+- **TCP and UDP tuning:** the host gets 16 MB `rmem_max`/`wmem_max`, `tcp_rmem`/`tcp_wmem` max and the `fq` queue (old values are recorded in `/opt/vpsforge/.pre_install/sysctl.orig` and `vpsforge uninstall` restores them); each VPN VPS gets TCP BBR and the same buffers (BBR is per network namespace). WireGuard and AmneziaWG server interfaces use MTU 1340, like the client configs. The VLESS+TLS certificate was already ECDSA P-256.
+
+## 🛜 Router settings (OpenWrt)
+
+VPSForge never touches the router; these are the settings that measured best on a MT7621 router (OpenWrt 25.12), for the person who sets it up:
+- **Best protocol: AmneziaWG 2.0** (about 150 Mbps both ways), with **MTU 1340**.
+- **sing-box 1.14.8 mipsle-softfloat** with `GOGC=200` for the `-REALITY-ROUTER` link (about 33/60 Mbps) or the `-TLS-ROUTER` link (30/55); the other links (`-REALITY`, `-TLS`) pick AES and give about 18/36.
+- **BBR + fq** (`net.ipv4.tcp_congestion_control=bbr`, `net.core.default_qdisc=fq`), **software flow offloading** on, **`packet_steering=1`** and **irqbalance**.
+- Hysteria2 and smux/h2mux are slower on the router; do not use them there.
 
 ## ✨ What's new in v4.1.0
 

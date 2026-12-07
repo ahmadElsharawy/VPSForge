@@ -14,6 +14,7 @@ _vpn_action_edit_vpn() {
     echo "5) Restart the VPN         fixes a VPN that stopped answering; links stay the same"
     echo "6) Change the Hysteria2 UDP port   now $(vpn_get_hy_port "$VPN_VPS") (443, 2053, 2083, 2087, 2096, 4443, 8080... pass most networks)"
     echo "7) AmneziaWG               $(awg_p=$(vpn_get_awg_port "$VPN_VPS"); [ -n "$awg_p" ] && echo "enabled on UDP $awg_p" || echo "enable obfuscated WireGuard")"
+    echo "8) sing-box Reality (routers)   $(sb_p=$(vpn_get_sb_port "$VPN_VPS"); [ -n "$sb_p" ] && echo "enabled on TCP $sb_p" || echo "enable it (link -REALITY-ROUTER: fast on weak routers; routers need sing-box 1.14.8 or newer)")"
     echo "0) Back"
     read -r -p "Choice [0=Back]: " c </dev/tty
     case "$c" in
@@ -35,6 +36,7 @@ _vpn_action_edit_vpn() {
         [ -z "$answer" ] || [ "$answer" = "0" ] && continue
         vpn_set_hy_port "$VPN_VPS" "$answer" && echo "Every device must import its links again (main VPN menu 3).";;
       7) vpn_awg_enable "$VPN_VPS" "$(vpn_get_port "$VPN_VPS")" && echo "DONE. AmneziaWG is enabled on UDP $(vpn_get_awg_port "$VPN_VPS").";;
+      8) vpn_sb_enable "$VPN_VPS" "$(vpn_get_port "$VPN_VPS")" && echo "DONE. sing-box Reality is enabled on TCP $(vpn_get_sb_port "$VPN_VPS"). Devices import their links again (main VPN menu 3).";;
       0|"") return;;
       *) echo "Invalid choice.";;
     esac
