@@ -54,15 +54,16 @@ else
 fi
 
 if [ "$MODE" = "dropbear" ]; then
+  # Recent Dropbear reads OpenSSH keys itself; convert only when dropbearconvert exists.
   if ! command -v dropbearconvert >/dev/null 2>&1; then
-    echo "ERROR: dropbearconvert is required for Dropbear/OpenWrt (opkg install dropbearconvert)." >&2
-    exit 1
-  fi
+    DBKEY="$KEY"
+  else
   rm -f "$DBKEY"
   umask 077
   dropbearconvert openssh dropbear "$KEY" "$DBKEY" >/dev/null || { echo "ERROR: dropbearconvert failed." >&2; exit 1; }
   chmod 600 "$DBKEY"
   umask 022
+  fi
 fi
 
 INSTALLED=""
