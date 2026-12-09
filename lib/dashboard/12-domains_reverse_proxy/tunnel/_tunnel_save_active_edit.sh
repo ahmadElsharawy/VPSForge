@@ -14,6 +14,6 @@ _tunnel_save_active_edit() {
   fi
   [ "$TW_TPORT" = "$tport" ] || tunnel_access_remove "$vps" "$tport"   # only now: a failed edit keeps the old login
   echo "Saved."
-  [ "$TW_LPORT" = "$lport" ] && [ "$TW_TPORT" = "$tport" ] || echo "NOTE: on the computer, choose \"Show the command\" > 1 and run it again so it uses the new ports."
+  [ "$TW_LPORT" = "$lport" ] && [ "$TW_TPORT" = "$tport" ] || echo "NOTE: on the computer, choose \"Show the command\" and run it again so it uses the new ports."
   return 0
 }

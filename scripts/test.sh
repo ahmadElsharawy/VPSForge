@@ -383,6 +383,7 @@ rm -f "$tunnel_store"
 t "windows id: server + ports" "1_2_3_4_9001_5789" "$(tunnel_windows_id 1.2.3.4 9001 5789)"
 fake_key=$(mktemp); printf -- '-----BEGIN FAKE KEY-----\nABC123\n-----END FAKE KEY-----\n' > "$fake_key"
 win_block=$(tunnel_access_script vftun5789 1.2.3.4 9001 5789 3000 "$fake_key")
+lin_block=$(tunnel_access_linux_script vftun5789 1.2.3.4 9001 5789 3000 "$fake_key")
 rm -f "$fake_key"
 t "tunnel login name: one per tunnel port" "vftun5789" "$(tunnel_access_user 5789)"
 t "windows script: no placeholder left" 0 "$(grep -c '@[A-Z]*@' <<< "$win_block")"
@@ -393,6 +394,28 @@ t "windows script: whole script is one block" "& {" "$(head -n 1 <<< "$win_block
 t "windows script: no password and no root login" 0 "$(grep -ci 'root@' <<< "$win_block")"
 t "windows script: only that tunnel port is forwarded" 1 "$(grep -c -F -- '-R "0.0.0.0:5789:${h}:3000" -p 9001 vftun5789@1.2.3.4' <<< "$win_block" | awk '{ print ($1 >= 1) ? 1 : 0 }')"
 t "windows script: checks 127.0.0.1 and ::1 before connecting (not just localhost)" 1 "$(grep -c -F -- '"127.0.0.1", "::1"' <<< "$win_block" | awk '{ print ($1 >= 1) ? 1 : 0 }')"
+
+# Linux / macOS / OpenWrt tunnel setup script and remove command
+t "linux script: valid POSIX sh" "ok" "$(printf '%s\n' "$lin_block" | sh -n 2>/dev/null && echo ok || echo bad)"
+t "linux script: no placeholder left" 0 "$(grep -c '@[A-Z]*@' <<< "$lin_block")"
+t "linux script: the key is inside" 1 "$(grep -c 'ABC123' <<< "$lin_block")"
+t "linux script: private key chmod 600" 1 "$(grep -c -F 'chmod 600 "$KEY"' <<< "$lin_block")"
+t "linux script: no root login" 0 "$(grep -ci 'root@' <<< "$lin_block")"
+t "linux script: uses vftun target" 1 "$(grep -c -F "TARGET='vftun5789@1.2.3.4'" <<< "$lin_block")"
+t "linux script: supports dropbearconvert and dbclient" 1 "$(grep -q -F 'dropbearconvert openssh dropbear' <<< "$lin_block" && grep -q -F -- '-y -N -K 30 -i "$DBKEY"' <<< "$lin_block" && echo 1 || echo 0)"
+t "linux script: supports procd, systemd, launchd, and while-loop fallback" 1 "$(grep -q 'USE_PROCD=1' <<< "$lin_block" && grep -q 'Restart=always' <<< "$lin_block" && grep -q 'KeepAlive' <<< "$lin_block" && grep -q 'sleep 5' <<< "$lin_block" && echo 1 || echo 0)"
+lin_rm=$(print_linux_tunnel_remove vftun5789 1.2.3.4 9001 5789 3000)
+t "linux remove: valid POSIX sh" "ok" "$(printf '%s\n' "$lin_rm" | sh -n 2>/dev/null && echo ok || echo bad)"
+t "linux remove: matches tunnel id and vftun target, no root" 1 "$(grep -q '1_2_3_4_9001_5789' <<< "$lin_rm" && grep -q 'vftun5789@1.2.3.4' <<< "$lin_rm" && ! grep -qi 'root@' <<< "$lin_rm" && echo 1 || echo 0)"
+unset win_block lin_block lin_rm
+
+# Show settings screen (stubbed prepare + incus)
+tunnel_access_prepare() { TUNNEL_ACCESS_USER="vftun5789"; TUNNEL_ACCESS_PASS="abc"; return 0; }
+incus() { printf -- '-----BEGIN FAKE KEY-----\nSECRET99\n-----END FAKE KEY-----\n'; }
+set_out=$(tunnel_connect_show_settings v1 1.2.3.4 9001 5789 3000)
+t "show settings: prints host, port, user, -R spec and key, no root" 1 "$(grep -q 'Host:.*1.2.3.4' <<< "$set_out" && grep -q 'SSH port:.*9001' <<< "$set_out" && grep -q 'User:.*vftun5789' <<< "$set_out" && grep -q '0.0.0.0:5789:localhost:3000' <<< "$set_out" && grep -q 'SECRET99' <<< "$set_out" && ! grep -qi 'root@' <<< "$set_out" && echo 1 || echo 0)"
+unset -f tunnel_access_prepare incus
+unset set_out
 
 # every site block of a saved Caddy file is read, not only the first line
 caddy_text=$(printf 'a.com, b.com {
