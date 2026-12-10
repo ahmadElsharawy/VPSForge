@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="200" viewBox="0 0 900 200" font-family="Segoe UI,Arial,sans-serif">
+  <rect width="900" height="200" rx="16" fill="#0f172a"/>
+  <g font-size="14" fill="#e2e8f0" text-anchor="middle">
+    <rect x="40" y="30" width="170" height="50" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="125" y="60">🧊 Live vps1</text>
+    <rect x="40" y="120" width="170" height="50" rx="10" fill="#1e293b" stroke="#a78bfa"/><text x="125" y="150">📸 Snapshot</text>
+    <text x="450" y="185" font-size="12" fill="#94a3b8">Both point to the same blocks · only changed blocks are copied (Copy-on-Write)</text>
+  </g>
+  <g fill="#1e293b" stroke="#4ade80"><rect x="380" y="75" width="60" height="50" rx="6"/><rect x="450" y="75" width="60" height="50" rx="6"/><rect x="520" y="75" width="60" height="50" rx="6"/></g>
+  <rect x="660" y="75" width="60" height="50" rx="6" fill="#1e293b" stroke="#facc15"><animate attributeName="opacity" values="0;0;1;1;0" dur="4s" repeatCount="indefinite"/></rect>
+  <text x="690" y="105" font-size="12" fill="#facc15" text-anchor="middle">new<animate attributeName="opacity" values="0;0;1;1;0" dur="4s" repeatCount="indefinite"/></text>
+  <g stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4" fill="none"><path d="M210 55 C300 55 320 100 380 100"><animate attributeName="stroke-dashoffset" from="20" to="0" dur="1s" repeatCount="indefinite"/></path><path d="M210 55 C450 20 640 40 690 75"><animate attributeName="opacity" values="0;0;1;1;0" dur="4s" repeatCount="indefinite"/></path></g>
+  <g stroke="#a78bfa" stroke-width="2" stroke-dasharray="6 4" fill="none"><path d="M210 145 C300 145 320 110 380 110"><animate attributeName="stroke-dashoffset" from="20" to="0" dur="1s" repeatCount="indefinite"/></path></g>
+</svg>

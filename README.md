@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="VPSForge" width="100%" />
+</p>
+
 # VPSForge v4.4.0
 
 <p align="center">
@@ -8,11 +12,43 @@
   <img src="https://img.shields.io/badge/Proxy-Caddy%20Auto--SSL-blueviolet?style=for-the-badge&logo=caddy" alt="Proxy" />
   <img src="https://img.shields.io/badge/Traffic-TC%20%2B%20IPTables-yellow?style=for-the-badge&logo=speedtest" alt="Traffic" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
+  <img src="https://img.shields.io/github/v/tag/ahmadElsharawy/vpsforge?style=for-the-badge&logo=github&label=Latest" alt="Latest tag" />
+  <img src="https://img.shields.io/badge/VPN-Xray%20%7C%20sing--box%20%7C%20Hysteria2%20%7C%20AmneziaWG-7C3AED?style=for-the-badge&logo=wireguard&logoColor=white" alt="VPN" />
+  <img src="https://img.shields.io/github/last-commit/ahmadElsharawy/vpsforge?style=for-the-badge&logo=git&logoColor=white" alt="Last commit" />
 </p>
+
+<p align="center"><b>سيرفر Ubuntu واحد يبقى مصنع VPS: سيرفرات معزولة، مواقع HTTPS، VPN، وباك أب، كله من قايمة واحدة في الترمينال.</b></p>
 
 > **An Interactive, Enterprise-Grade Hypervisor-like Terminal Manager for lightweight Linux (Ubuntu, Debian, Alpine, etc.) VPS containers powered by Incus.**
 
 VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-tenant VPS virtualization node. By marrying **Incus** (system containers) with **BTRFS** Copy-on-Write storage, **iptables** NAT rules, **Caddy** auto-SSL reverse proxying, and **Traffic Control (tc)** bandwidth shaping, VPSForge provides the full isolation and features of a commercial hypervisor at near-zero virtualization overhead.
+
+<p align="center"><img src="docs/assets/traffic.svg" alt="Traffic from the internet to each VPS" width="100%" /></p>
+
+> 💡 **How to read it:** every packet from the internet lands on the host first. iptables NAT sends SSH and forwarded ports to the right VPS, Caddy terminates HTTPS for domains, and `tc` + iptables counters watch each VPS's traffic quota.
+
+## 🧭 Quick navigation
+
+| | | |
+|---|---|---|
+| [🚀 Install](#1--quick-installation--setup) | [🖥️ Architecture](#2-️-system-architecture-overview) | [🌐 Network](#3--network-topology--inter-vps-isolation) |
+| [🧭 Dashboard map](#4--main-dashboard--navigation-map) | [🔄 Lifecycle](#5--container-lifecycle--multi-selection-engine) | [🛠️ Features](#6-️-feature-by-feature-deep-dive-with-flowcharts) |
+| [🔒 VPN](#66c-vpn-xray-vless--reality-menu-12--5) | [💾 Backups](#67-snapshots--compressed-backups-menu-13) | [⚙️ Internals](#7-️-engineering-secrets--core-algorithms) |
+| [📂 Files](#8--project-file-directory--module-structure) | [💻 CLI](#10--cli-command-reference) | [✅ Tested & limits](#11--what-was-tested-and-the-known-limits) |
+
+## 🌟 Features at a glance
+
+| | Feature | What you get |
+|---|---|---|
+| 🧊 | **Isolated VPSs** | Incus system containers (Ubuntu, Debian, Alpine...), unprivileged, with their own static IP and SSH port `9000 + N`. Bulk create, clone, reinstall. |
+| ⚡ | **Live resources** | Change RAM, CPU and disk while the VPS runs; Docker works inside. |
+| 🔀 | **Port forwarding** | Host port to VPS port with conflict checks, kept across reboots. |
+| 🌐 | **Domains + auto-SSL** | Caddy reverse proxy with free Let's Encrypt certificates per domain. |
+| 🏠 | **Sites from your PC** | Reverse tunnels: a site on your own computer gets a public HTTPS domain. |
+| 🔒 | **VPN per VPS** | Xray Reality/TLS, Hysteria2, sing-box Reality for routers, WireGuard and AmneziaWG, with per-device GB / days limits and a subscription link. |
+| 📸 | **Snapshots & backups** | Instant BTRFS snapshots and portable compressed backups (export / import / replace). |
+| 📊 | **Traffic quotas** | iptables counters + `tc` throttling, checked every 5 minutes. |
+| 🔄 | **Update & rollback** | `vpsforge update` to the latest or any tagged release; clean `uninstall`. |
 
 ---
 
@@ -32,6 +68,9 @@ VPSForge never touches the router; these are the settings that measured best on 
 - **sing-box 1.14.8 mipsle-softfloat** with `GOGC=200` for the `-REALITY-ROUTER` link (about 33/60 Mbps) or the `-TLS-ROUTER` link (30/55); the other links (`-REALITY`, `-TLS`) pick AES and give about 18/36.
 - **BBR + fq** (`net.ipv4.tcp_congestion_control=bbr`, `net.core.default_qdisc=fq`), **software flow offloading** on, **`packet_steering=1`** and **irqbalance**.
 - Hysteria2 and smux/h2mux are slower on the router; do not use them there.
+
+<details>
+<summary><b>📜 Older releases (v4.1.0 down to v2.0.0): click to open</b></summary>
 
 ## ✨ What's new in v4.1.0
 
@@ -327,9 +366,14 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
 - **Faster and lighter**: cached public IP, one-time setup, BTRFS pool sized to the server (with a directory-pool fallback), swap for very small servers, backups compressed with zstd.
 - **Every function is its own file**, grouped in topic folders, with offline tests (`scripts/test.sh`), real-server tests (`scripts/e2e.sh`, `scripts/ui-test.py`) and a loader (`lib/load_vpsforge_lib.sh`).
 
+</details>
+
 ---
 
 ## 📑 Table of Contents
+
+<details open>
+<summary><b>Full list of sections</b></summary>
 
 1. [🚀 Quick Installation & Setup](#1--quick-installation--setup)
 2. [🖥️ System Architecture Overview](#2-️-system-architecture-overview)
@@ -357,9 +401,14 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
 10. [💻 CLI Command Reference](#10--cli-command-reference)
 11. [✅ What was tested and the known limits](#11--what-was-tested-and-the-known-limits)
 
+
+</details>
+
 ---
 
 ## 1. 🚀 Quick Installation & Setup
+
+> 💡 **What happens:** the installer checks it runs as root, installs the few packages it needs, puts VPSForge in `/opt/vpsforge`, adds the `vpsforge` command, then checks the kernel, Incus, the `incusbr0` bridge and the BTRFS pool before opening the dashboard. Running it again is safe.
 
 ```mermaid
 flowchart TD
@@ -468,6 +517,8 @@ graph TD
 
 ## 4. 🧭 Main Dashboard & Navigation Map
 
+> 💡 **The map:** every number is a main-menu entry; sub-menus (like 12 > 5 for VPN) are shown under their parent. Most entries accept many VPSs at once (see the selection parser below).
+
 ```mermaid
 graph LR
     Main["VPSFORGE MAIN DASHBOARD"] --> M1["1) Add VPS"]
@@ -551,6 +602,9 @@ flowchart TD
 ## 6. 🛠️ Feature-by-Feature Deep Dive with Flowcharts
 
 ### 6.1 VPS Creation Wizard (Menu 1)
+
+> 💡 **The wizard:** asks how many VPSs, then for each one picks a free name, an OS image and resources, writes a static network config into the VPS before its first boot and opens its SSH port on the host.
+
 ```mermaid
 flowchart TD
     StartCreate["Start VPS Creation"] --> PromptCount["Enter number of containers to create (Bulk support)"]
@@ -574,6 +628,9 @@ flowchart TD
 ---
 
 ### 6.2 VPS Deletion & Resource Cleanup (Menu 2)
+
+> 💡 **Nothing is left behind:** after you confirm, the VPS is stopped and every trace on the host goes with it: snapshots, NAT and quota rules, Caddy domains, then the container itself.
+
 ```mermaid
 flowchart TD
     StartDel["Select Container(s) to Delete"] --> Confirm["Confirm Deletion [y/N]"]
@@ -624,6 +681,9 @@ flowchart LR
 ---
 
 ### 6.5 Port Forwarding & Conflict Detection (Menu 11)
+
+> 💡 **Safe forwards:** a host port is checked first; if anything already uses it the forward is refused, otherwise a DNAT rule is added and saved so it survives a reboot.
+
 ```mermaid
 sequenceDiagram
     actor Admin as Administrator
@@ -649,6 +709,9 @@ sequenceDiagram
 ---
 
 ### 6.6 Domain Reverse Proxy & Auto-SSL via Caddy (Menu 12)
+
+> 💡 **From domain to VPS:** point the domain's DNS A-record at the host; Caddy gets a free certificate the first time and then forwards each HTTPS request to the VPS that owns the domain.
+
 ```mermaid
 flowchart TD
     ClientReq["External Client HTTPS Request: https://app.example.com"] --> DNS["DNS A-Record points to Host Public IP"]
@@ -704,15 +767,34 @@ Turn a VPS into a VPN for your phones and computers. All their internet goes out
 - **QR page** (easiest): a link like `http://SERVER:8444/<secret>/` that shows the QR code and a *Copy link* button for 10 minutes, then closes (even if a browser keeps a connection open).
 - **QR code** in the terminal, or the `vless://` **link** to paste (*Import from clipboard*).
 
-The app shows the name `<server IP>-<VPS>-<days>-<GB>` by itself, e.g. `193.122.84.156-vps3-30d-50GB` (`unl` = unlimited).
+The app shows the name `<server IP>-<VPS>-<days>-<GB>` by itself, e.g. `203.0.113.10-vps3-30d-50GB` (`unl` = unlimited).
 
 **Speed:** measured from Frankfurt to a 1-CPU ARM VPS in Jeddah with Ookla speedtest: about **410 Mbit/s down / 570 up**, against 138 / 310 with WireGuard (the server's single CPU is at 100%: more CPUs give more speed). Normal HTTPS browsing needs even less CPU (Xray's *Vision* passes already-encrypted data through without encrypting it twice).
+
+<p align="center"><img src="docs/assets/vpn.svg" alt="VPN flow" width="100%" /></p>
+
+```mermaid
+flowchart LR
+    P["📱 Phone / PC"] -->|"-REALITY / -TLS / -HY2"| X
+    R["🛜 Router"] -->|"-TLS-ROUTER / -REALITY-ROUTER / AmneziaWG"| X
+    subgraph V["🔒 VPN VPS"]
+        X["Xray · sing-box · Hysteria2 · WireGuard / AmneziaWG"]
+        Q["quota-check every 5 min<br/>GB + days per device"]
+    end
+    X --> I["🌍 Internet (VPS IP)"]
+    Q -. "limit reached: device off" .-> X
+```
+
+> 💡 **How to read it:** apps use the normal links, routers use the `-ROUTER` links or AmneziaWG (fastest on a router). All devices leave through the VPS's IP, and each one is switched off by itself when its GB or days run out.
 
 **Clean:** removing a device stops it at once; removing the VPN (12 > 5 > 6) removes Xray, its service and files from the VPS and its port from the server. Deleting the VPS or `vpsforge uninstall` remove everything too.
 
 ---
 
 ### 6.7 Snapshots & Compressed Backups (Menu 13)
+
+> 💡 **Two kinds of copies:** a *snapshot* is instant and lives on the same disk (good before a risky change); a *backup* is a compressed file you can move to another server and import there.
+
 ```mermaid
 flowchart TD
     BackupMenu["Snapshots & Backups Menu"] --> Choice{"Select Operation"}
@@ -733,6 +815,9 @@ flowchart TD
 ## 7. ⚙️ Engineering Secrets & Core Algorithms
 
 ### 7.1 BTRFS Copy-on-Write & Instant Snapshots
+
+<p align="center"><img src="docs/assets/snapshot.svg" alt="Copy-on-Write snapshot" width="100%" /></p>
+
 Standard directory storage (`dir`) copies every byte sequentially during snapshots, taking minutes and causing heavy disk I/O. VPSForge forces **BTRFS Copy-on-Write (CoW)**:
 
 ```mermaid
@@ -772,6 +857,9 @@ flowchart TD
 ---
 
 ### 7.3 Network Traffic Quota Daemon & TC Throttling
+
+> 💡 **Quota loop:** every 5 minutes cron reads the iptables byte counters of each VPS; a VPS over its quota is slowed with `tc` (not killed), so you can still reach it by SSH.
+
 ```mermaid
 flowchart TD
     CronTrigger["Cron Daemon runs 'vpsforge quota-check' every 5 minutes"] --> ReadIPTables["Parse iptables -nvx -L FORWARD byte counters"]
@@ -877,6 +965,9 @@ lib/
 
 ## 9. 🧠 AI / Developer System Reconstruction Guide
 
+<details>
+<summary><b>Open the 7-step blueprint</b></summary>
+
 If you are an AI assistant or software engineer tasked with building a similar hypervisor manager from scratch, adhere to this exact blueprint:
 
 1. **Choose Incus over Docker:** Docker is containerized process management; Incus provides complete system init containers with persistent networking, custom kernels/modules, and systemd daemons.
@@ -886,6 +977,8 @@ If you are an AI assistant or software engineer tasked with building a similar h
 5. **Real-Time Traffic Accounting with Netfilter:** Place dummy matching rules (`-m comment --comment "vpsforge-quota-$name"`) inside the `FORWARD` table to use Linux's hardware packet counters as a free, high-speed telemetry engine.
 6. **Token Bucket Filter (TBF) for Throttling:** Never hard-kill containers exceeding bandwidth quotas; shape their `veth` interface using `tc qdisc` to 1Mbps to keep management SSH channels alive.
 7. **Caddy Reverse Proxy Automation:** Use Caddy's `import /etc/caddy/conf.d/*.conf` pattern for atomic, zero-downtime subdomain routing and automated SSL certificate lifecycles.
+
+</details>
 
 ---
 

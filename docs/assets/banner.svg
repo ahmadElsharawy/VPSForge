@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220" font-family="Segoe UI,Arial,sans-serif">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
+  <linearGradient id="t" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+  <rect width="900" height="220" rx="18" fill="url(#g)"/>
+  <g fill="#1e293b" stroke="#334155">
+    <rect x="640" y="40" width="200" height="34" rx="6"/><rect x="640" y="90" width="200" height="34" rx="6"/><rect x="640" y="140" width="200" height="34" rx="6"/>
+  </g>
+  <g font-size="13" fill="#e2e8f0"><text x="660" y="62">🧊 vps1</text><text x="660" y="112">🧊 vps2</text><text x="660" y="162">🧊 vps3</text></g>
+  <g><circle cx="815" cy="57" r="5" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+  <circle cx="815" cy="107" r="5" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" begin=".5s" repeatCount="indefinite"/></circle>
+  <circle cx="815" cy="157" r="5" fill="#facc15"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" begin="1s" repeatCount="indefinite"/></circle></g>
+  <text x="50" y="100" font-size="52" font-weight="700" fill="url(#t)">VPSForge</text>
+  <text x="52" y="135" font-size="17" fill="#cbd5e1">One Ubuntu host → many isolated VPSs, VPNs and HTTPS sites</text>
+  <text x="52" y="165" font-size="14" fill="#94a3b8">Incus · BTRFS · iptables · Caddy · tc · Xray · sing-box</text>
+  <rect x="52" y="180" width="10" height="16" fill="#38bdf8"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>
+</svg>
