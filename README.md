@@ -2,10 +2,10 @@
   <img src="docs/assets/banner.svg" alt="VPSForge" width="100%" />
 </p>
 
-# VPSForge v4.4.0
+# VPSForge v5.0.0
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v4.4.0-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v5.0.0-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Ubuntu%2022.04%20|%2024.04-orange?style=for-the-badge&logo=ubuntu" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Incus%20System%20Containers-brightgreen?style=for-the-badge&logo=linux" alt="Backend" />
   <img src="https://img.shields.io/badge/Storage-BTRFS%20CoW-red?style=for-the-badge&logo=disk" alt="Storage" />
@@ -52,6 +52,35 @@ VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-ten
 
 ---
 
+> 📌 **Latest release: v5.0.0** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+
+## ✨ What's new in v5.0.0
+
+v5.0.0 gathers every change since v4.4.0 (v4.4.1 to v4.4.6) into one release:
+
+| | Change | Since |
+|---|---|---|
+| 🛜 | **Router screen per device** (VPN > a device > **7) Router**): the AmneziaWG `.conf`, the WireGuard `.conf` and the links together in one screen, ready for a router bot. | v4.4.1 |
+| 🌐 | **Faster VPN connections:** Xray and Hysteria2 resolve with `8.8.8.8` first (1.1.1.1 timed out from some clouds and every connection waited 5 s); WireGuard / AmneziaWG clients get DNS `8.8.8.8, 1.1.1.1`. | v4.4.2 |
+| 🧭 | **VPS DNS:** every VPS uses `8.8.8.8` first with a 1 s timeout, so Xray Reality / TLS no longer wait 5-10 s per connection. | v4.4.3 |
+| 🐢 | **Safer CPU cap:** a cap under 10% asks for a confirmation and is never remembered as the default (a 1% cap made VPS creation take an hour). | v4.4.4 |
+| 🔐 | **Tunnels never use root:** Linux / macOS tunnels and "try once" use the restricted `vftun` user; one-line setup for Linux and OpenWrt; a **Show settings** screen. | v4.4.5 |
+| 📡 | **OpenWrt without `dropbearconvert`** uses the OpenSSH key directly. | v4.4.5 |
+| 🛡️ | **Temp files:** root-owned temp files use `mktemp` instead of predictable `/tmp` names (no symlink tricks by local users). | v4.4.6 |
+
+```mermaid
+timeline
+    title From v4.0 to v5.0
+    v4.1.0 : Hard CPU cap per VPS
+    v4.2.x : WireGuard (4th protocol)
+    v4.3.0 : AmneziaWG 2.0 (5th protocol) + router TLS link
+    v4.4.0 : sing-box Reality for routers + TCP/UDP tuning
+    v4.4.1-v4.4.6 : Router screen, DNS fixes, safer tunnels, mktemp
+    v5.0.0 : All of the above in one release
+```
+
+> 💡 **How to read it:** each line is a release and what it added; v5.0.0 is the sum of everything above it.
+
 ## ✨ What's new in v4.4.0
 
 - **sing-box Reality for weak routers:** every VPN gets a sixth protocol, a second VLESS+Reality server run by sing-box (v1.14.8, pinned and sha256-checked). It uses the same devices, UUIDs, Reality keys, short id and SNI as the Xray Reality, so nothing changes for existing devices except one more link, `...-REALITY-ROUTER` (fp=randomized). Xray's Reality always picks AES-GCM, which is slow on router CPUs without AES (MT7621: 36 Mbps); sing-box picks ChaCha20 for such a client (60 Mbps measured). Routers need **sing-box 1.14.8 or newer**.
@@ -70,7 +99,17 @@ VPSForge never touches the router; these are the settings that measured best on 
 - Hysteria2 and smux/h2mux are slower on the router; do not use them there.
 
 <details>
-<summary><b>📜 Older releases (v4.1.0 down to v2.0.0): click to open</b></summary>
+<summary><b>📜 Older releases (v4.3.0 down to v2.0.0): click to open</b></summary>
+
+## ✨ What's new in v4.3.0
+
+- **AmneziaWG 2.0** as a fifth VPN protocol (installed from the project's prebuilt static release, sha256 pinned; no build inside the VPS), with a QUIC-like first packet in client configs (no speed loss measured).
+- **Router TLS link** (`-TLS-ROUTER`), plus WireGuard MTU and host-module fixes.
+
+## ✨ What's new in v4.2.0 - v4.2.4
+
+- **WireGuard** as a fourth protocol next to Xray Reality, VLESS+TLS and Hysteria2: its own public UDP port, one peer per device, counted in the device's GB limit; device menu item 5 shows the `.conf` and a QR code (v4.2.0).
+- New VPSs get `wireguard-tools` (v4.2.1) and `iptables` (v4.2.2); devices are added or removed without restarting Xray (v4.2.3); WireGuard listens on the right inner port (v4.2.4).
 
 ## ✨ What's new in v4.1.0
 
