@@ -9,7 +9,8 @@ _inspect_backup_load_metadata() {
   fi
 
   echo ""
-  local tar_pid progress=0 tmp_meta="/tmp/vpsforge_meta_$$.yaml"
+  local tar_pid progress=0 tmp_meta
+  tmp_meta=$(mktemp /tmp/vpsforge_meta.XXXXXX) || return 1
   ( tar -xvf "$file_path" backup/index.yaml -O > "$tmp_meta" ) >/dev/null 2>&1 &
   tar_pid=$!
 

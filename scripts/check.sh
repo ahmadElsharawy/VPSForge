@@ -48,15 +48,16 @@ for f in "${files[@]}"; do
   done < <(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*()[[:space:]]*{.*/\1/p' "$f")
 done
 
+check_err=$(mktemp)
 echo "Syntax check (bash -n) on ${#files[@]} files..."
 for f in "${files[@]}"; do
-  if ! bash -n "$f" 2>/tmp/vpsforge_check_err; then
+  if ! bash -n "$f" 2>"$check_err"; then
     echo "FAIL: $f"
-    sed 's/^/    /' /tmp/vpsforge_check_err
+    sed 's/^/    /' "$check_err"
     fail=1
   fi
 done
-rm -f /tmp/vpsforge_check_err
+rm -f "$check_err"
 
 # A python that really runs (on Windows "python3" can be a Store shortcut that only fails).
 PY=""
