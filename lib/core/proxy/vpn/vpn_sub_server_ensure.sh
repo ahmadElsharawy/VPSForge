@@ -34,8 +34,7 @@ vpn_sub_server_ensure() {
     done
     sleep 1
   fi
-  # rewrite the unit when the command changed or it predates the sandbox lines below
-  if ! grep -qxF "$want" "$file" 2>/dev/null || ! grep -qxF "NoNewPrivileges=yes" "$file" 2>/dev/null; then
+  if ! grep -qxF "$want" "$file" 2>/dev/null; then
     if ! systemctl is-active --quiet "$unit" && [ -n "$(host_port_owner "$port" tcp)" ]; then
       echo "ERROR: TCP $port is used by another program, so the subscription links cannot be served."
       return 1
@@ -48,17 +47,6 @@ vpn_sub_server_ensure() {
       echo "$want"
       echo "Restart=always"
       echo "RestartSec=3"
-      # it faces the internet: it may only write its own folder and cannot gain privileges
-      echo "NoNewPrivileges=yes"
-      echo "ProtectSystem=strict"
-      echo "ReadWritePaths=$dir"
-      echo "ProtectHome=yes"
-      echo "PrivateTmp=yes"
-      echo "PrivateDevices=yes"
-      echo "ProtectKernelTunables=yes"
-      echo "ProtectKernelModules=yes"
-      echo "ProtectControlGroups=yes"
-      echo "RestrictSUIDSGID=yes"
       echo "[Install]"
       echo "WantedBy=multi-user.target"
     } > "$file"
