@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220" font-family="Segoe UI,Arial,sans-serif">
+  <rect width="900" height="220" rx="16" fill="#0f172a"/>
+  <g font-size="15" fill="#e2e8f0" text-anchor="middle">
+    <rect x="25" y="80" width="140" height="60" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x="95" y="115">🌍 Internet</text>
+    <rect x="280" y="55" width="200" height="110" rx="10" fill="#1e293b" stroke="#facc15"/><text x="380" y="90">🖥️ Host</text><text x="380" y="115" font-size="12" fill="#94a3b8">iptables NAT · Caddy SSL</text><text x="380" y="135" font-size="12" fill="#94a3b8">tc quota · BTRFS</text>
+    <rect x="650" y="15" width="200" height="50" rx="10" fill="#1e293b" stroke="#4ade80"/><text x="750" y="45">🧊 vps1 · SSH 9001</text>
+    <rect x="650" y="85" width="200" height="50" rx="10" fill="#1e293b" stroke="#a78bfa"/><text x="750" y="115">🌐 vps2 · app.example.com</text>
+    <rect x="650" y="155" width="200" height="50" rx="10" fill="#1e293b" stroke="#f472b6"/><text x="750" y="185">🔒 vps3 · VPN</text>
+  </g>
+  <g stroke="#334155" stroke-width="2" fill="none"><path id="a" d="M165 110 H280"/><path id="b" d="M480 100 C560 100 570 40 650 40"/><path id="c" d="M480 110 H650"/><path id="d" d="M480 120 C560 120 570 180 650 180"/></g>
+  <circle r="6" fill="#38bdf8"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#a"/></animateMotion></circle>
+  <circle r="6" fill="#4ade80"><animateMotion dur="2s" begin=".5s" repeatCount="indefinite"><mpath href="#b"/></animateMotion></circle>
+  <circle r="6" fill="#a78bfa"><animateMotion dur="2s" begin="1s" repeatCount="indefinite"><mpath href="#c"/></animateMotion></circle>
+  <circle r="6" fill="#f472b6"><animateMotion dur="2s" begin="1.5s" repeatCount="indefinite"><mpath href="#d"/></animateMotion></circle>
+</svg>
