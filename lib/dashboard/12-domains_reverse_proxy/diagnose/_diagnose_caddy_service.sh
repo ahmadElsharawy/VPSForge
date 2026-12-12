@@ -3,13 +3,7 @@
 _diagnose_caddy_service() {
   echo -n "[1/4] Checking Host Caddy Service & Ingress Ports 80/443... "
   if systemctl is-active --quiet caddy; then
-    iptables -C INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT 2>/dev/null || \
-      iptables -I INPUT 1 -p tcp -m multiport --dports 80,443 -j ACCEPT 2>/dev/null || true
-    if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
-      ufw allow 80/tcp >/dev/null 2>&1 || true
-      ufw allow 443/tcp >/dev/null 2>&1 || true
-    fi
-    save_iptables 2>/dev/null || true
+    open_web_ports
     echo "OK (Caddy is running & ports 80/443 open on host)"
     if proxy_port_conflicts; then
       return 1
