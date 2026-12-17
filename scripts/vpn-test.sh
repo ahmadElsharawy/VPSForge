@@ -1,5 +1,5 @@
 #!/bin/bash
-# VPN test on a REAL host (Reality, Hysteria2, VLESS+TLS and sing-box Reality):   sudo bash scripts/vpn-test.sh
+# VPN test on a REAL host (Reality, Hysteria2, VLESS+TLS, sing-box Reality and TLS+Vision):   sudo bash scripts/vpn-test.sh
 # Makes two test VPSs (vpnt-s = VPN server, vpnt-c = a "device" running Xray and Hysteria2 clients),
 # connects with all three protocols, checks none reaches a private address, limits, the QR page and removal.
 # The two test VPSs are kept for the next run (faster); CLEAN=1 removes them at the end.
@@ -55,6 +55,7 @@ no "same name refused" vpn_add_device "$S" laptop 0 0
 no "bad name refused" vpn_add_device "$S" "bad name" 0 0
 ok "2 devices listed" test "$(vpn_list_devices "$S" | wc -l)" = "2"
 LINK=$(vpn_device_link "$S" phone)
+ok "device has a -TLS-VISION-ROUTER link to the sing-box TLS+Vision port" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$(vpn_get_sbtls_port "$S")?.*flow=xtls-rprx-vision&security=tls.*#.*-TLS-VISION-ROUTER$")" = "1"
 ok "device has 5 links incl. -REALITY-ROUTER to the sing-box port with fp=randomized" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$SBP?.*flow=xtls-rprx-vision.*fp=randomized.*#.*-REALITY-ROUTER$")" = "1"
 ok "sing-box config has the devices' UUIDs, the Xray Reality key, short id and SNI" t_sb_conf
 ok "the link carries the chosen SNI" grep -q "sni=$TSNI&" <<< "$LINK"
@@ -91,6 +92,17 @@ private_targets_up
 ok "sing-box cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1083
 private_targets_down
 in_c 'pkill -f "[x]ray run -c /root/tsb.json"' >/dev/null 2>&1
+
+echo "-- sing-box TLS+Vision (router link): online, private addresses blocked"
+TBP=$(vpn_get_sbtls_port "$S")
+ok "sing-box TLS+Vision TCP $TBP forwarded to its inner port" grep -q "^tcp|0.0.0.0|$TBP|$SIP|$VPN_SBTLS_INNER_PORT" "$PORT_FORWARD_RULES_FILE"
+ok "sing-box listens on its TLS+Vision inner port" incus exec "$S" -- sh -c "ss -tln | grep -q ':$VPN_SBTLS_INNER_PORT '"
+client_up_sbtls phone
+ok "phone goes online through sing-box TLS+Vision" online_via 1084
+private_targets_up
+ok "sing-box TLS+Vision cannot reach this server, other VPSs, the VPN VPS itself or its local services" private_blocked 1084
+private_targets_down
+in_c 'pkill -f "[x]ray run -c /root/tsbt.json"' >/dev/null 2>&1
 
 echo "-- WireGuard and AmneziaWG: internet works, this server / other VPSs / the VPN VPS are closed"
 ok "firewall inside the VPN VPS closes wg0 and awg0 to private ranges, this server and the VPS itself" t_fw_rules
@@ -181,6 +193,8 @@ no "sing-box stopped" incus exec "$S" -- pgrep -x sing-box
 no "sing-box program, service and counters removed" incus exec "$S" -- sh -c 'test -e /usr/local/bin/sing-box -o -e /etc/systemd/system/vpsforge-singbox.service || iptables -t mangle -S VPSF_SB'
 no "sing-box TCP forward is gone" grep -q "|$SBP|" "$PORT_FORWARD_RULES_FILE"
 no "sing-box port record is gone" test -n "$(vpn_get_sb_port "$S")"
+no "sing-box TLS+Vision forward is gone" grep -q "|$TBP|$SIP|$VPN_SBTLS_INNER_PORT" "$PORT_FORWARD_RULES_FILE"
+no "sing-box TLS+Vision port record is gone" test -n "$(vpn_get_sbtls_port "$S")"
 no "VPN record is gone" test -n "$(vpn_get_port "$S")"
 no "TCP forward is gone" t_fwd
 no "forward file is clean" grep -q "|$PORT|" "$PORT_FORWARD_RULES_FILE"
