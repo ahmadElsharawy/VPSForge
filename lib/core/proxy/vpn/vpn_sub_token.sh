@@ -8,7 +8,7 @@ vpn_sub_token() {
   ext=$(vpn_get_port "$vps")
   [ -n "$ext" ] || return 1
   dir="$VPN_SUB_DIR/$ext"
-  mkdir -p "$dir" && chmod 700 "$dir" || return 1
+  mkdir -p "$dir" && chown "$(vpn_guest_uid "$vps")" "$dir" && chmod 700 "$dir" || return 1
   touch "$dir/tokens" && chmod 600 "$dir/tokens"
   tok=$(awk -F'|' -v n="$name" '$1 == n { print $2; exit }' "$dir/tokens")
   if [ -z "$tok" ]; then

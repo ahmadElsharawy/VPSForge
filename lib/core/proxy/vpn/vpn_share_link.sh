@@ -20,7 +20,7 @@ vpn_share_link() {
   [ -n "${PUBLIC_IP:-}" ] || { echo "ERROR: could not find this server's public IP."; return 1; }
   secret=$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')
   pd="$dir/pages/$secret"
-  mkdir -p "$pd" && chmod 700 "$pd" || return 1
+  mkdir -p "$pd" && chown "$(vpn_guest_uid "$vps")" "$pd" && chmod 700 "$pd" || return 1
   # the QR code holds the links themselves: one scan adds them all (no download needed)
   printf '%s' "$links" | incus exec "$vps" -- qrencode -t png -s 10 -m 2 -o - > "$pd/qr.png" 2>/dev/null
   [ -s "$pd/qr.png" ] || { rm -rf "$pd"; echo "ERROR: could not make the QR code."; return 1; }

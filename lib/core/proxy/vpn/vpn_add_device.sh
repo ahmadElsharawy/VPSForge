@@ -17,7 +17,7 @@ vpn_add_device() {
     if awk -F"|" -v n="$NAME" "\$1 == n { f = 1 } END { exit !f }" devices.txt; then echo "EXISTS"; exit 3; fi
     id=$(/usr/local/bin/xray uuid)
     echo "$NAME|$id|full|||$LIMIT|$EXPIRES|on" >> devices.txt
-    awk -F"|" -v n="$NAME" "\$1 != n" usage.txt > usage.txt.new; mv -f usage.txt.new usage.txt
+    awk -F"|" -v n="$NAME" "\$1 != n" usage.txt > usage.txt.new; mv -f usage.txt.new usage.txt; echo "$NAME|0|0" >> usage.txt
   ' </dev/null 2>&1)
   case "$out" in
     *EXISTS*) echo "ERROR: a device named '$name' already exists on this VPN."; return 1;;

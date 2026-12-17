@@ -50,3 +50,11 @@ VPN_SB_PORT_OFFSET=10000              # public sing-box port = public VPN port -
 # Fallback public TCP ports for sing-box when "VPN port - 10000" is taken or too low (first one free on this server).
 VPN_SB_PORTS="8443 2096 2087 2083 2053 4443 8880 8080 9443"
 VPN_SB_MARK_BASE=7700000              # sing-box usage: each device's outgoing sockets get mark BASE+n (counted by iptables, see sb_collect)
+
+# vpn_guest_uid VPS: the host uid that is root inside the VPS (an unprivileged VPS maps it to a high id).
+vpn_guest_uid() {
+  local pid u
+  pid=$(incus info "$1" 2>/dev/null | awk '/^PID:/ { print $2; exit }')
+  u=$(awk '$1 == 0 { print $2; exit }' "/proc/${pid:-0}/uid_map" 2>/dev/null)
+  echo "${u:-0}"
+}

@@ -12,7 +12,7 @@ vpn_sub_refresh() {
   [ -n "$ext" ] || return 0
   is_vps_running "$vps" || return 0
   dir="$VPN_SUB_DIR/$ext"
-  mkdir -p "$dir/subs" "$dir/pages" && chmod 700 "$dir" || return 1
+  mkdir -p "$dir/subs" "$dir/pages" && chown "$(vpn_guest_uid "$vps")" "$dir" && chmod 700 "$dir" || return 1
   [ -n "${PUBLIC_IP:-}" ] || get_public_ip >/dev/null 2>&1
   keys=$(incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'cat "$D/server.pub" "$D/short.id"' </dev/null 2>/dev/null) || return 1
   pub=$(sed -n 1p <<< "$keys"); sid=$(sed -n 2p <<< "$keys")
