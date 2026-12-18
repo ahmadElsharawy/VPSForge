@@ -34,5 +34,9 @@ EOF
 
   _apply_host_nesting_sysctl
   _apply_host_net_sysctl
-  _ensure_host_awg_kmod
+  # the AmneziaWG kernel module only where a VPN uses AmneziaWG; then move existing VPNs to it
+  if vpn_any_awg; then
+    _ensure_host_awg_kmod
+    vpn_awg_kernel_refresh
+  fi
 }
