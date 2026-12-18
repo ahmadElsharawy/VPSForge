@@ -6,8 +6,15 @@ uninstall_remove_system_files() {
   echo "[4/7] Removing system settings VPSForge added..."
 
   uninstall_run rm -f /etc/cron.d/vpsforge-quota /etc/profile.d/vpsforge-autostart.sh \
-    /etc/modules-load.d/vpsforge.conf /etc/sysctl.d/99-vpsforge-nesting.conf /etc/sysctl.d/99-vpsforge-net.conf /etc/sysctl.d/99-incus-forwarding.conf \
+    /etc/modules-load.d/vpsforge.conf /etc/modules-load.d/vpsforge-awg.conf /etc/sysctl.d/99-vpsforge-nesting.conf /etc/sysctl.d/99-vpsforge-net.conf /etc/sysctl.d/99-incus-forwarding.conf \
     /etc/systemd/journald.conf.d/vpsforge.conf /etc/modprobe.d/vpsforge-zfs.conf
+
+  # the AmneziaWG kernel module built with DKMS (_ensure_host_awg_kmod)
+  if [ -d "/usr/src/amneziawg-$VPN_AWG_KMOD_VERSION" ]; then
+    uninstall_run modprobe -r amneziawg
+    uninstall_run dkms remove -m amneziawg -v "$VPN_AWG_KMOD_VERSION" --all
+    uninstall_run rm -rf "/usr/src/amneziawg-$VPN_AWG_KMOD_VERSION"
+  fi
 
   if [ -e "$SWAPFILE_PATH" ]; then
     uninstall_run swapoff "$SWAPFILE_PATH"

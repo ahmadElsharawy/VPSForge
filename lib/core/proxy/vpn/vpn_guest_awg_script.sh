@@ -1,6 +1,7 @@
 #!/bin/bash
 # Print the AmneziaWG script that lives inside the VPS (/etc/vpsforge-vpn/awg_apply.sh).
-# It starts userspace amneziawg-go (awg0) with one peer per enabled device of devices.txt,
+# It runs awg0 in the kernel when the host has the AmneziaWG module (_ensure_host_awg_kmod), else the
+# userspace amneziawg-go, with one peer per enabled device of devices.txt,
 # generates obfuscation params once in awg_params.env, and configures NAT and firewall rules.
 #   vpn_guest_awg_script
 vpn_guest_awg_script() {
@@ -13,7 +14,6 @@ umask 077
 [ -f apply.env ] && . ./apply.env
 [ -n "${AWG_PORT:-}" ] || exit 0
 command -v awg >/dev/null 2>&1 || { echo "WARNING: amneziawg-tools (awg) is missing." >&2; exit 1; }
-command -v amneziawg-go >/dev/null 2>&1 || { echo "WARNING: amneziawg-go is missing." >&2; exit 1; }
 touch devices.txt awg_peers.txt
 [ -s awg.key ] || awg genkey > awg.key
 [ -s awg.pub ] || awg pubkey < awg.key > awg.pub
@@ -104,7 +104,18 @@ rm -f awg_peers.new
     echo "AllowedIPs = $ip/32"
   done < devices.txt
 } > awg0.setconf.new
-if ! ip link show awg0 >/dev/null 2>&1 || [ ! -S /var/run/amneziawg/awg0.sock ]; then
+# 3) awg0: in the kernel when the host has the module (a test link tells), else amneziawg-go. A userspace
+#    awg0 moves to the kernel once the module is there; keys and peers stay in awg0.setconf.
+if ip -d link show awg0 2>/dev/null | grep -qw amneziawg; then
+  :
+elif ip link add awgtest0 type amneziawg >/dev/null 2>&1; then
+  ip link del awgtest0 >/dev/null 2>&1 || true
+  pkill -x amneziawg-go >/dev/null 2>&1 || true
+  ip link del awg0 >/dev/null 2>&1 || true
+  rm -f /var/run/amneziawg/awg0.sock
+  ip link add awg0 type amneziawg || { echo "WARNING: AmneziaWG failed to create awg0 in the kernel." >&2; exit 1; }
+elif ! ip link show awg0 >/dev/null 2>&1 || [ ! -S /var/run/amneziawg/awg0.sock ]; then
+  command -v amneziawg-go >/dev/null 2>&1 || { echo "WARNING: amneziawg-go is missing." >&2; exit 1; }
   ip link del awg0 >/dev/null 2>&1 || true
   /usr/local/bin/amneziawg-go awg0 || { echo "WARNING: AmneziaWG failed to create awg0 (missing /dev/net/tun?)." >&2; exit 1; }
 fi
@@ -133,23 +144,26 @@ iptables -C FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
   || iptables -A FORWARD -o awg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 # tunnel devices may not reach this VPS itself (its services, its private addresses)
 iptables -C INPUT -i awg0 -j DROP 2>/dev/null || iptables -I INPUT -i awg0 -j DROP
-# 5) start again after a reboot (systemd: start amneziawg-go awg0 then awg_apply.sh)
+# 5) start again after a reboot: awg_apply.sh makes awg0 itself (kernel or amneziawg-go). The unit is
+#    rewritten when it differs (older ones started amneziawg-go first, which kept awg0 out of the kernel).
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-  if [ ! -f /etc/systemd/system/vpsforge-awg.service ]; then
-    {
-      echo "[Unit]"
-      echo "Description=VPSForge VPN (AmneziaWG)"
-      echo "After=network-online.target"
-      echo "[Service]"
-      echo "Type=oneshot"
-      echo "RemainAfterExit=yes"
-      echo "ExecStart=/bin/sh -c 'ip link show awg0 >/dev/null 2>&1 && [ -S /var/run/amneziawg/awg0.sock ] || /usr/local/bin/amneziawg-go awg0'"
-      echo "ExecStart=/bin/sh $D/awg_apply.sh"
-      echo "[Install]"
-      echo "WantedBy=multi-user.target"
-    } > /etc/systemd/system/vpsforge-awg.service
+  {
+    echo "[Unit]"
+    echo "Description=VPSForge VPN (AmneziaWG)"
+    echo "After=network-online.target"
+    echo "[Service]"
+    echo "Type=oneshot"
+    echo "RemainAfterExit=yes"
+    echo "ExecStart=/bin/sh $D/awg_apply.sh"
+    echo "[Install]"
+    echo "WantedBy=multi-user.target"
+  } > /tmp/vpsforge-awg.service.new
+  if ! cmp -s /tmp/vpsforge-awg.service.new /etc/systemd/system/vpsforge-awg.service; then
+    mv -f /tmp/vpsforge-awg.service.new /etc/systemd/system/vpsforge-awg.service
     systemctl daemon-reload
     systemctl enable vpsforge-awg >/dev/null 2>&1
+  else
+    rm -f /tmp/vpsforge-awg.service.new
   fi
 fi
 EOF_AWG
