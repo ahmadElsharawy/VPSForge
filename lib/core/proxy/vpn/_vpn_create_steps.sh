@@ -35,6 +35,7 @@ _vpn_create_steps() {
   vpn_wg_enable "$vps" "$ext" || return 1   # WireGuard: its own UDP port, forward and service
   vpn_awg_enable "$vps" "$ext" || return 1  # AmneziaWG: its own UDP port, /dev/net/tun, userspace service
   vpn_sb_enable "$vps" "$ext" || return 1   # sing-box Reality for routers: its own TCP port, forward and service
+  vpn_sbtls_enable "$vps" "$ext" || return 1   # sing-box TLS+Vision for routers: its own TCP port and forward, same service
   save_iptables
   vpn_sub_refresh "$vps" >/dev/null 2>&1 || true   # starts the subscription server with the final ports
   sync_vps_metadata "$vps"
