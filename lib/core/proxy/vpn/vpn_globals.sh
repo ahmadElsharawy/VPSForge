@@ -12,6 +12,11 @@ VPN_AWG_SHA256="amneziawg-go-linux-amd64=cd1be2ceca9aab244a6cffa77bb9fa01875e5cd
 amneziawg-go-linux-arm64=9751c89b276b22d4568fe2893684790ca08bec5a09f6b10a55dbb1d59de6ddb3
 awg-linux-amd64=93f4fca975d6093caa3551889b9cf3a53589c41b97533d1823201182b2d7ee18
 awg-linux-arm64=a8c592aad0606259319dfcd78fe3f46782673c3cc2396846d3aaf1931d711170"
+# AmneziaWG kernel module for the HOST (DKMS), so awg0 runs in the kernel like wg0. Source pinned by commit
+# and the sha256 of GitHub's archive of it; built and checked on kernel 7.0 (Oracle, 2026-12-18).
+VPN_AWG_KMOD_COMMIT="63ed35de3d3f135b17e8eae0b84949e7700303be"
+VPN_AWG_KMOD_SHA256="e5c598f9dcfc8815a2fcce2a3557ae46456df2bcfd894287e0871f1220fbbd89"
+VPN_AWG_KMOD_VERSION="1.0.0"          # PACKAGE_VERSION in its src/dkms.conf: the /usr/src/amneziawg-<v> folder
 VPN_INNER_PORT=8443                   # port Xray listens on inside the VPS (TCP)
 VPN_GUEST_DIR="/etc/vpsforge-vpn"     # config, keys, device list inside the VPS
 VPN_SUB_DIR="/opt/vpsforge/vpn-sub"   # on the server, one folder per VPN (by its public port): subscription tokens, files, QR pages

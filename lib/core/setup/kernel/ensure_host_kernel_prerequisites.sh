@@ -34,4 +34,5 @@ EOF
 
   _apply_host_nesting_sysctl
   _apply_host_net_sysctl
+  _ensure_host_awg_kmod
 }
