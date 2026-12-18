@@ -31,5 +31,6 @@ vpn_awg_enable() {
     flock -u 203 2>/dev/null || true
     save_iptables
   fi
+  lsmod 2>/dev/null | grep -q '^amneziawg ' || _ensure_host_awg_kmod   # awg0 in the kernel when it builds
   vpn_server_setup "$vps" || return 1
 }
