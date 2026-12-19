@@ -54,6 +54,9 @@ VPN_SB_INNER_PORT=18445               # port sing-box listens on inside the VPS 
 VPN_SB_PORT_OFFSET=10000              # public sing-box port = public VPN port - this when that is >= 1024 (TLS uses + this)
 # Fallback public TCP ports for sing-box when "VPN port - 10000" is taken or too low (first one free on this server).
 VPN_SB_PORTS="8443 2096 2087 2083 2053 4443 8880 8080 9443"
+VPN_SBTLS_INNER_PORT=18446            # port sing-box's VLESS+TLS+Vision inbound (for routers) listens on inside the VPS (TCP)
+VPN_SBTLS_PORT_OFFSET=20000           # public VLESS+TLS+Vision port = public VPN port - this when that is >= 1024
+VPN_SBTLS_PORTS="2053 2083 2087 2096 9443 4443 8880 8080 8443"
 VPN_SB_MARK_BASE=7700000              # sing-box usage: each device's outgoing sockets get mark BASE+n (counted by iptables, see sb_collect)
 
 # vpn_guest_uid VPS: the host uid that is root inside the VPS (an unprivileged VPS maps it to a high id).

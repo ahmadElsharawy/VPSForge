@@ -5,7 +5,7 @@
 # and (re)starts the vpsforge-vpn (Xray) and vpsforge-hy2 (Hysteria2) services, which also start
 # again after a reboot. A failing config never takes down the service that already works.
 # Run inside the VPS with:
-#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> [WG_PORT AWG_PORT SB_PORT] sh apply.sh
+#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> [WG_PORT AWG_PORT SB_PORT SBTLS_PORT] sh apply.sh
 vpn_guest_apply_script() {
   cat <<'EOF_APPLY'
 #!/bin/sh
@@ -29,6 +29,7 @@ if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n
     echo "WG_PORT='${WG_PORT:-}'"
     echo "AWG_PORT='${AWG_PORT:-}'"
     echo "SB_PORT='${SB_PORT:-}'"
+    echo "SBTLS_PORT='${SBTLS_PORT:-}'"
   } > apply.env.new
   mv -f apply.env.new apply.env
 elif [ -f apply.env ]; then
@@ -197,8 +198,8 @@ fi
 if [ -n "${AWG_PORT:-}" ] && [ -f awg_apply.sh ]; then
   sh awg_apply.sh || echo "WARNING: AmneziaWG did not start (Xray is running)." >&2
 fi
-# sing-box (Reality for routers): its own service; a problem here never stops the other protocols.
-if [ -n "${SB_PORT:-}" ] && [ -f sb_apply.sh ]; then
+# sing-box (Reality and TLS+Vision for routers): its own service; a problem here never stops the other protocols.
+if { [ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ]; } && [ -f sb_apply.sh ]; then
   sh sb_apply.sh || echo "WARNING: sing-box did not start (Xray is running)." >&2
 fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run one of the VPN scripts inside a VPS (apply.sh, check.sh) with the settings they all need:
-# host IP, ports, SNI and which of WireGuard / AmneziaWG / sing-box are on.
+# host IP, ports, SNI and which of WireGuard / AmneziaWG / sing-box (Reality, TLS+Vision) are on.
 #   _vpn_guest_run_script <vps> <script.sh> [arg]
 _vpn_guest_run_script() {
   local vps="${1:?vps}" script="${2:?script}"
@@ -10,5 +10,6 @@ _vpn_guest_run_script() {
     --env WG_PORT="$(if [ -n "$(vpn_get_wg_port "$vps")" ]; then echo "$VPN_WG_INNER_PORT"; fi)" \
     --env AWG_PORT="$(if [ -n "$(vpn_get_awg_port "$vps")" ]; then echo "$VPN_AWG_INNER_PORT"; fi)" \
     --env SB_PORT="$(if [ -n "$(vpn_get_sb_port "$vps")" ]; then echo "$VPN_SB_INNER_PORT"; fi)" \
+    --env SBTLS_PORT="$(if [ -n "$(vpn_get_sbtls_port "$vps")" ]; then echo "$VPN_SBTLS_INNER_PORT"; fi)" \
     -- sh "$VPN_GUEST_DIR/$script" ${3:+"$3"} </dev/null
 }

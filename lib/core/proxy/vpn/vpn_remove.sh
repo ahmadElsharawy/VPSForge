@@ -3,12 +3,13 @@
 # Safe to repeat, and safe on a stopped VPS (only the server side is removed then).
 #   vpn_remove <vps>
 vpn_remove() {
-  local vps="${1:?vps}" ext ip tls_ext hy_ext wg_ext awg_ext sb_ext
+  local vps="${1:?vps}" ext ip tls_ext hy_ext wg_ext awg_ext sb_ext sbtls_ext
   ext=$(vpn_get_port "$vps")
   hy_ext=$(vpn_get_hy_port "$vps")
   wg_ext=$(vpn_get_wg_port "$vps")
   awg_ext=$(vpn_get_awg_port "$vps")
   sb_ext=$(vpn_get_sb_port "$vps")
+  sbtls_ext=$(vpn_get_sbtls_port "$vps")
   ip=$(get_ip "$vps" 2>/dev/null || true)
   if [ -n "$ext" ]; then
     # stop the VPN's web server: its subscription links and QR pages stop working now
@@ -33,6 +34,10 @@ vpn_remove() {
       if [ -n "$sb_ext" ]; then
         port_forward_delete_rule tcp 0.0.0.0 "$sb_ext" "$ip" "$VPN_SB_INNER_PORT"
         port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$sb_ext" "$ip" "$VPN_SB_INNER_PORT"
+      fi
+      if [ -n "$sbtls_ext" ]; then
+        port_forward_delete_rule tcp 0.0.0.0 "$sbtls_ext" "$ip" "$VPN_SBTLS_INNER_PORT"
+        port_forward_remove_rule_from_file "$PORT_FORWARD_RULES_FILE" tcp 0.0.0.0 "$sbtls_ext" "$ip" "$VPN_SBTLS_INNER_PORT"
       fi
       save_iptables
     fi
@@ -83,6 +88,7 @@ vpn_remove() {
   incus config unset "$vps" user.vpsforge.vpn_wg_port >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_awg_port >/dev/null 2>&1 || true
   incus config unset "$vps" user.vpsforge.vpn_sb_port >/dev/null 2>&1 || true
+  incus config unset "$vps" user.vpsforge.vpn_sbtls_port >/dev/null 2>&1 || true
   sync_vps_metadata "$vps" >/dev/null 2>&1 || true
   return 0
 }

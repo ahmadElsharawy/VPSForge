@@ -330,6 +330,10 @@ t "sing-box router link" "vless://ID@1.2.3.4:41990?encryption=none&flow=xtls-rpr
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
+links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 41990 31990)
+t "six links with a sing-box TLS+Vision port" "6" "$(wc -l <<< "$links" | tr -d ' ')"
+t "sing-box TLS+Vision router link" "vless://ID@1.2.3.4:31990?encryption=none&flow=xtls-rprx-vision&security=tls&alpn=http/1.1&allowInsecure=1&insecure=1&type=tcp&sni=t.com#L-TLS-VISION-ROUTER" "$(sed -n 6p <<< "$links")"
+t "TLS+Vision link without the Reality router port" "L-TLS-VISION-ROUTER" "$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 "" 31990 | sed -n 5p | sed 's/.*#//')"
 t "router tls link has no fingerprint" "yes" "$(sed -n 4p <<< "$links" | grep -q '#L-TLS-ROUTER$' && ! sed -n 4p <<< "$links" | grep -q 'fp=' && echo yes)"
 unset PUBLIC_IP links
 
@@ -497,6 +501,15 @@ iptables() { echo "-A PREROUTING -p tcp -m tcp --dport 2096 -j DNAT --to-destina
 t "sb port picker: skips host and live iptables ports" "2087" "$(_vpn_pick_sb_port 51990)"
 host_port_owner() { echo "busy"; }
 t "sb port picker: prints nothing when all ports are busy" "" "$(_vpn_pick_sb_port 51990)"
+host_port_owner() { echo ""; }
+iptables() { echo ""; }
+: > "$PORT_FORWARD_RULES_FILE"
+t "sbtls port picker: VPN port - 20000" "31990" "$(_vpn_pick_sbtls_port 51990)"
+t "sbtls port picker: low VPN port uses the fallback list" "2053" "$(_vpn_pick_sbtls_port 8000)"
+printf 'tcp|0.0.0.0|31990|10.0.0.5|18446\ntcp|0.0.0.0|2053|10.0.0.6|18446\n' > "$PORT_FORWARD_RULES_FILE"
+t "sbtls port picker: skips ports in the rules file" "2083" "$(_vpn_pick_sbtls_port 51990)"
+host_port_owner() { echo "busy"; }
+t "sbtls port picker: prints nothing when all ports are busy" "" "$(_vpn_pick_sbtls_port 51990)"
 unset -f host_port_owner iptables
 rm -f "$PORT_FORWARD_RULES_FILE"
 PORT_FORWARD_RULES_FILE="$sb_rules_bak"

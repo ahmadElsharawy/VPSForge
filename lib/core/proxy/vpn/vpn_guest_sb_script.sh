@@ -11,7 +11,11 @@
 # per device, and sb_collect.sh adds them to usage.txt. A device that is off is simply not in the config.
 # Like Xray and Hysteria2, VPN users reach the internet only: private and link-local addresses are rejected
 # (destination names are resolved first so a name that points to a private address is refused too).
-# A failing config never takes down a sing-box that already works. Needs SB_PORT (from apply.env).
+# TLS+Vision (for routers): when SBTLS_PORT is set, a second VLESS inbound on that port takes the same users
+# with flow xtls-rprx-vision over plain TLS, with Xray's self-signed tls.crt/tls.key. It is the TLS link with
+# Vision, which Xray's own TLS inbound does not have (Xray spread a router's connections unevenly, sing-box
+# did not). Either inbound can be on without the other.
+# A failing config never takes down a sing-box that already works. Needs SB_PORT and/or SBTLS_PORT (from apply.env).
 #   vpn_guest_sb_script
 vpn_guest_sb_script() {
   cat <<'EOF_SB'
@@ -21,7 +25,7 @@ D=/etc/vpsforge-vpn
 cd "$D" || exit 1
 umask 077
 [ -f apply.env ] && . ./apply.env
-[ -n "${SB_PORT:-}" ] || exit 0
+[ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ] || exit 0
 [ -x /usr/local/bin/sing-box ] || { echo "WARNING: sing-box is missing." >&2; exit 1; }
 BASE=${SB_MARK_BASE:-7700000}
 touch devices.txt
@@ -51,8 +55,28 @@ if [ "$n" -eq 0 ]; then
   mv -f sb_marks.new sb_marks.txt
   exit 0
 fi
-priv=$(cat server.key)
-sid=$(cat short.id)
+ins=""
+if [ -n "${SB_PORT:-}" ]; then
+  priv=$(cat server.key)
+  sid=$(cat short.id)
+  ins="{\"type\": \"vless\", \"tag\": \"sb-in\", \"listen\": \"0.0.0.0\", \"listen_port\": $SB_PORT,
+     \"users\": [$users],
+     \"tls\": {\"enabled\": true, \"server_name\": \"$SNI\",
+       \"reality\": {\"enabled\": true, \"handshake\": {\"server\": \"$SNI\", \"server_port\": 443},
+         \"private_key\": \"$priv\", \"short_id\": [\"$sid\"]}}}"
+fi
+if [ -n "${SBTLS_PORT:-}" ]; then
+  [ -s tls.crt ] && [ -s tls.key ] || { echo "WARNING: tls.crt/tls.key are missing; sing-box TLS+Vision is left out." >&2; SBTLS_PORT=""; }
+fi
+if [ -n "${SBTLS_PORT:-}" ]; then
+  t="{\"type\": \"vless\", \"tag\": \"sb-tls\", \"listen\": \"0.0.0.0\", \"listen_port\": $SBTLS_PORT,
+     \"users\": [$users],
+     \"tls\": {\"enabled\": true, \"alpn\": [\"http/1.1\"],
+       \"certificate_path\": \"$D/tls.crt\", \"key_path\": \"$D/tls.key\"}}"
+  if [ -z "$ins" ]; then ins="$t"; else ins="$ins,
+    $t"; fi
+fi
+[ -n "$ins" ] || exit 0
 [ -f blocked_ips.txt ] || : > blocked_ips.txt
 blk=""
 while read -r bip; do
@@ -63,11 +87,7 @@ cat > sb.json.new <<EOC
 {
   "log": {"level": "warn"},
   "inbounds": [
-    {"type": "vless", "tag": "sb-in", "listen": "0.0.0.0", "listen_port": $SB_PORT,
-     "users": [$users],
-     "tls": {"enabled": true, "server_name": "$SNI",
-       "reality": {"enabled": true, "handshake": {"server": "$SNI", "server_port": 443},
-         "private_key": "$priv", "short_id": ["$sid"]}}}
+    $ins
   ],
   "outbounds": [$outs, {"type": "direct", "tag": "direct"}],
   "route": {"rules": [
@@ -113,7 +133,7 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   if [ ! -f /etc/systemd/system/vpsforge-singbox.service ]; then
     {
       echo "[Unit]"
-      echo "Description=VPSForge VPN (sing-box Reality for routers)"
+      echo "Description=VPSForge VPN (sing-box Reality and TLS+Vision for routers)"
       echo "After=network-online.target"
       echo "[Service]"
       echo "ExecStartPre=-/bin/sh $D/sb_rules.sh"
