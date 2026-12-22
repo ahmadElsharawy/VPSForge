@@ -528,6 +528,7 @@ t "sing-box checksums cover amd64 and arm64" "2" "$(printf '%s
 t "xray routes private ranges and this server's addresses to block" "yes" "$(vpn_guest_apply_script | grep -q '"outboundTag": "block", "ip": \["0.0.0.0/8", "10.0.0.0/8".*"127.0.0.0/8".*\$blk\]' && echo yes)"
 t "hysteria2 acl rejects the blocked addresses" "yes" "$(vpn_guest_apply_script | grep -q 'reject(\$bip)' && echo yes)"
 t "sing-box rejects private and blocked addresses" "yes" "$(vpn_guest_sb_script | grep -q 'ip_is_private' && vpn_guest_sb_script | grep -q '100.64.0.0/10.*\$blk' && echo yes)"
+t "wireguard and amneziawg units are made world-readable (0644), not left at umask 0600" "2" "$(( $(vpn_guest_wg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-wg.service') + $(vpn_guest_awg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-awg.service') ))"
 t "wireguard and amneziawg forward-reject the blocked addresses" "2" "$(( $(vpn_guest_wg_script | grep -c 'blocked_ips.txt') / 3 + $(vpn_guest_awg_script | grep -c 'blocked_ips.txt') / 3 ))"
 
 echo "Passed: $pass  Failed: $failn"

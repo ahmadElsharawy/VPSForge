@@ -165,6 +165,8 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   else
     rm -f /tmp/vpsforge-awg.service.new
   fi
+  # umask 077 above makes the unit 0600, and systemd warns "world-inaccessible" at every boot: units are public config
+  chmod 644 /etc/systemd/system/vpsforge-awg.service 2>/dev/null || true
 fi
 EOF_AWG
 }

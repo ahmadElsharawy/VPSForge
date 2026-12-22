@@ -108,6 +108,8 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl daemon-reload
     systemctl enable vpsforge-wg >/dev/null 2>&1
   fi
+  # umask 077 above makes the unit 0600, and systemd warns "world-inaccessible" at every boot: units are public config
+  chmod 644 /etc/systemd/system/vpsforge-wg.service 2>/dev/null || true
 fi
 EOF_WG
 }
