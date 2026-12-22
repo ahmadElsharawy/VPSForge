@@ -64,6 +64,14 @@ if [ "$MODE" = "dropbear" ]; then
   chmod 600 "$DBKEY"
   umask 022
   fi
+  # Exit when the server refuses the port (it may still hold the old connection): without this dbclient
+  # stays connected with no tunnel and is never started again.
+  DBOPT=""
+  DBPLIST=""
+  if "$SSH_BIN" -o help 2>&1 | grep -qi exitonforwardfailure; then
+    DBOPT="-o ExitOnForwardFailure=yes"
+    DBPLIST="<string>-o</string><string>ExitOnForwardFailure=yes</string>"
+  fi
 fi
 
 INSTALLED=""
@@ -79,7 +87,7 @@ USE_PROCD=1
 start_service()
 {
   procd_open_instance
-  procd_set_param command "$SSH_BIN" -y -N -K 30 -i "$DBKEY" -R "0.0.0.0:$TPORT:localhost:$LPORT" -p "$SSHPORT" "$TARGET"
+  procd_set_param command "$SSH_BIN" -y -N -K 30 -i "$DBKEY" $DBOPT -R "0.0.0.0:$TPORT:localhost:$LPORT" -p "$SSHPORT" "$TARGET"
   procd_set_param respawn 3600 5 0
   procd_close_instance
 }
@@ -106,7 +114,7 @@ VPSFORGE_UNIT_EOF
   INSTALLED="procd ($INIT)"
 elif command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   if [ "$MODE" = "dropbear" ]; then
-    EXEC_CMD="\"$SSH_BIN\" -y -N -K 30 -i \"$DBKEY\" -R 0.0.0.0:$TPORT:localhost:$LPORT -p $SSHPORT $TARGET"
+    EXEC_CMD="\"$SSH_BIN\" -y -N -K 30 -i \"$DBKEY\" $DBOPT -R 0.0.0.0:$TPORT:localhost:$LPORT -p $SSHPORT $TARGET"
   else
     EXEC_CMD="\"$SSH_BIN\" -N -i \"$KEY\" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -R 0.0.0.0:$TPORT:localhost:$LPORT -p $SSHPORT $TARGET"
   fi
@@ -172,6 +180,7 @@ elif [ "$(uname -s)" = "Darwin" ] && command -v launchctl >/dev/null 2>&1; then
     <string>-N</string>
     <string>-K</string><string>30</string>
     <string>-i</string><string>$DBKEY</string>
+    $DBPLIST
     <string>-R</string><string>0.0.0.0:$TPORT:localhost:$LPORT</string>
     <string>-p</string><string>$SSHPORT</string>
     <string>$TARGET</string>
@@ -222,7 +231,7 @@ if [ -z "$INSTALLED" ]; then
 child=""
 trap '[ -n "\$child" ] && kill "\$child" 2>/dev/null; exit 0' TERM INT
 while true; do
-  "$SSH_BIN" -y -N -K 30 -i "$DBKEY" -R "0.0.0.0:$TPORT:localhost:$LPORT" -p "$SSHPORT" "$TARGET" &
+  "$SSH_BIN" -y -N -K 30 -i "$DBKEY" $DBOPT -R "0.0.0.0:$TPORT:localhost:$LPORT" -p "$SSHPORT" "$TARGET" &
   child=\$!
   wait "\$child" || true
   sleep 5

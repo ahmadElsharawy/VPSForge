@@ -42,4 +42,5 @@ EOF
   fi
   # the 5-minute self-heal (check.sh) and the WireGuard script reach VPNs made before this version
   vpn_guest_scripts_refresh
+  tunnel_guest_refresh   # ssh rules and watchdog of tunnels made before this version
 }
