@@ -536,6 +536,15 @@ done
 t "host net tuning keeps a value that is already big enough (somaxconn, netdev_max_backlog)" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -E '^net.core.(somaxconn|netdev_max_backlog)=')"
 t "host net tuning skips a setting this kernel does not have" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c 'tcp_max_tw_buckets')"
 t "host net tuning saves the old value for uninstall" 1 "$(printf '%s\n' "$nt" | sed '1,/^---orig/d' | grep -c -x -F 'net.ipv4.ip_local_port_range=32768 60999')"
+zi=$(zram_case install); zn=$(zram_case nozram); zr=$(zram_case run); zg=$(zram_case guard)
+zhas() { printf '%s\n' "$1" | grep -c -x -F "$2"; }
+t "zram: the script is written and executable" 2 "$(( $(zhas "$zi" script=yes) + $(zhas "$zi" exec=yes) ))"
+t "zram: the unit runs that script at boot" 2 "$(( $(zhas "$zi" unit_execstart=ok) + $(zhas "$zi" unit_wantedby=ok) ))"
+t "zram: the unit is enabled and started" 1 "$(zhas "$zi" enabled=yes)"
+t "zram: no zram in the kernel: nothing is written, nothing is enabled" 3 "$(( $(zhas "$zn" script=no) + $(zhas "$zn" unit=no) + $(zhas "$zn" enabled=no) ))"
+t "zram: the script sizes the swap at half of the RAM (4000000 kB -> 2048000000)" 1 "$(zhas "$zr" disksize=2048000000)"
+t "zram: the script uses zstd, mkswap, swapon priority 100 and page-cluster 0" 4 "$(( $(zhas "$zr" algo=zstd) + $(zhas "$zr" mkswap=yes) + $(zhas "$zr" swapon=yes) + $(zhas "$zr" pagecluster=yes) ))"
+t "zram: a zram swap that is already on is left alone (disksize untouched, no swapon)" 3 "$(( $(zhas "$zg" disksize=) + $(zhas "$zg" swapon=no) + $(zhas "$zg" script_rc=0) ))"
 t "self-heal: wg0 down is applied again" applied "$(heal_case down - 51820)"
 t "self-heal: wg0 up is left alone" none "$(heal_case up - 51820)"
 t "self-heal: not run for 'collect' (apply.sh calls that)" none "$(heal_case down collect 51820)"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Remove cron job, login hook, kernel-module and sysctl files, and the swap file;
+# Remove cron job, login hook, kernel-module and sysctl files, and the swap file and the zram swap;
 # restore the original ip_forward value and the sysctl values saved in sysctl.orig.
 uninstall_remove_system_files() {
   local original_forward=""
@@ -14,6 +14,14 @@ uninstall_remove_system_files() {
     uninstall_run modprobe -r amneziawg
     uninstall_run dkms remove -m amneziawg -v "$VPN_AWG_KMOD_VERSION" --all
     uninstall_run rm -rf "/usr/src/amneziawg-$VPN_AWG_KMOD_VERSION"
+  fi
+
+  # zram swap (_ensure_host_zram): swap off and reset the device, then remove the unit and the script
+  if [ -e "$ZRAM_UNIT" ]; then
+    uninstall_run systemctl disable --now vpsforge-zram.service
+    uninstall_run swapoff /dev/zram0
+    [ "${UNINSTALL_DRY_RUN:-0}" = "1" ] || echo 1 > /sys/block/zram0/reset 2>/dev/null || true
+    uninstall_run rm -f "$ZRAM_UNIT" "$ZRAM_SCRIPT"
   fi
 
   if [ -e "$SWAPFILE_PATH" ]; then
