@@ -559,5 +559,23 @@ t "DNS cache asks all servers at once" "yes" "$(printf '%s\n' "$dns" | grep -q '
 t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(printf '%s\n' "$dns" | grep -oE '"server=[^"]+"' | wc -l | tr -d ' ')"
 t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
+# an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change
+RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old > "$RG/b/apply.sh"
+(
+  VPN_GUEST_DIR=/g
+  vpn_all_vps() { printf 'a|x\nb|x\n'; }
+  is_vps_running() { return 0; }
+  vpn_sub_refresh() { return 0; }
+  _vpn_guest_run_script() { echo "$1" >> "$RG/applied"; [ ! -f "$RG/fail" ]; }
+  incus() { local v="$2" kv=(); shift 2; while [ "$1" != "--" ]; do case "$1" in --env) kv+=("$2"); shift ;; esac; shift; done; shift
+    [ "$1" = grep ] && return 0; env "${kv[@]}" D="$RG/$v" "$@"; }
+  vpn_guest_scripts_refresh >/dev/null; n1=$(wc -l < "$RG/applied")
+  vpn_guest_scripts_refresh >/dev/null; n2=$(wc -l < "$RG/applied")
+  rm -f "$RG/b/applied.sig"; : > "$RG/fail"; vpn_guest_scripts_refresh >/dev/null 2>&1; rm -f "$RG/fail"
+  vpn_guest_scripts_refresh >/dev/null; n3=$(wc -l < "$RG/applied")
+  echo "$((n1)) $((n2)) $((n3)) $(vpn_guest_apply_script | cmp -s - "$RG/b/apply.sh" && echo new) $(ls "$RG/a"/*.sh | wc -l | tr -d ' ')" > "$RG/result"
+)
+t "update applies new VPN settings once to every VPN, and again only after a failure" "2 2 4 new 8" "$(cat "$RG/result")"
+rm -rf "$RG"
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]
