@@ -1,21 +1,33 @@
 #!/bin/bash
-# Bring check.sh and wg_apply.sh inside every VPN VPS up to the current version: a VPS made before keeps its old copy for ever
-# otherwise, and check.sh is where the 5-minute self-heal of wg0/awg0 lives. Runs from the host setup after an update. Only a script
-# that differs is rewritten, nothing is run (the self-heal runs the apply script when an interface is down), except the DNS
-# cache setup for a VPS that does not use one yet.
+# Bring every script inside every VPN VPS up to the current version after an update, and apply the new settings once: a VPS
+# made before keeps its old copies for ever otherwise, so a fix in the VPN's configuration never reaches it. Runs from the
+# host setup. Only a script that differs is rewritten. The services are restarted (vpn_guest_apply) only when a script that
+# builds their configuration differs from the one last applied, so a failed apply is tried again the next time.
 vpn_guest_scripts_refresh() {
   local vps name new
   vpn_all_vps | while IFS='|' read -r vps _; do
     [ -n "$vps" ] && is_vps_running "$vps" || continue
-    for name in check wg_apply; do
-      case "$name" in check) new=$(vpn_guest_check_script) ;; *) new=$(vpn_guest_wg_script) ;; esac
+    for name in check wg_apply wg_collect awg_apply awg_collect sb_apply sb_collect apply; do
+      case "$name" in
+        check) new=$(vpn_guest_check_script) ;;
+        wg_apply) new=$(vpn_guest_wg_script) ;;
+        wg_collect) new=$(vpn_guest_wg_collect_script) ;;
+        awg_apply) new=$(vpn_guest_awg_script) ;;
+        awg_collect) new=$(vpn_guest_awg_collect_script) ;;
+        sb_apply) new=$(vpn_guest_sb_script) ;;
+        sb_collect) new=$(vpn_guest_sb_collect_script) ;;
+        apply) new=$(vpn_guest_apply_script) ;;
+      esac
       printf '%s\n' "$new" | incus exec "$vps" --env D="$VPN_GUEST_DIR" --env N="$name.sh" -- sh -c 'cmp -s - "$D/$N"' 2>/dev/null && continue
       printf '%s\n' "$new" | incus exec "$vps" --env D="$VPN_GUEST_DIR" --env N="$name.sh" -- sh -c 'umask 077; cat > "$D/$N"' \
         && echo "  VPN scripts: $name.sh updated inside $vps." \
         || echo "  VPN scripts: could not update $name.sh inside $vps."
     done
     # a VPN made before the DNS cache gets it now (nothing happens when it is already in place)
-    incus exec "$vps" -- grep -qs "^nameserver 127.0.0.1" /etc/resolv.conf || vpn_guest_dns "$vps"
+    incus exec "$vps" -- grep -qs "^nameserver 127.0.0.1" /etc/resolv.conf </dev/null || vpn_guest_dns "$vps" </dev/null
+    incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c '[ "$(cd "$D" && cat apply.sh wg_apply.sh awg_apply.sh sb_apply.sh 2>/dev/null | sha256sum)" = "$(cat "$D/applied.sig" 2>/dev/null)" ]' </dev/null && continue
+    echo "  VPN scripts: applying the new settings inside $vps (the VPN restarts once)."
+    vpn_guest_apply "$vps" </dev/null >/dev/null || echo "  VPN scripts: the new settings could not be applied inside $vps; it is tried again next time."
   done
   return 0
 }

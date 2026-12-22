@@ -36,7 +36,6 @@ ok "SNI saved on the VPS" test "$(vpn_get_sni "$S")" = "$TSNI"
 ok "Xray runs inside the VPS" incus exec "$S" -- pgrep -x xray
 ok "VPN port saved on the VPS" test "$(vpn_get_port "$S")" = "$PORT"
 ok "the VPN VPS resolves through its own DNS cache" incus exec "$S" -- sh -c 'grep -q "^nameserver 127.0.0.1" /etc/resolv.conf && systemctl is-active --quiet dnsmasq && getent hosts www.google.com >/dev/null'
-ok "Hysteria2 runs without AES preference (ChaCha20 for routers)" incus exec "$S" -- sh -c 'tr "\0" "\n" < /proc/$(pgrep -x hysteria | head -1)/environ | grep -q "^GODEBUG=cpu.aes=off"'
 ok "TCP $PORT forwarded to the VPS" t_fwd
 SBP=$(vpn_get_sb_port "$S")
 ok "sing-box port saved (VPN port - 10000 when it is 1024 or more)" test "$SBP" = "$((PORT - 10000))" -o "$PORT" -lt 11024
@@ -49,6 +48,8 @@ ok "the first VPN is still there" incus exec "$S" -- pgrep -x xray
 echo "-- devices"
 ok "add device phone (unlimited)" vpn_add_device "$S" phone 0 0
 ok "add device laptop (50 GB, 30 days)" vpn_add_device "$S" laptop 50 30
+ok "Hysteria2 runs without AES preference (ChaCha20 for routers)" incus exec "$S" -- sh -c 'tr "\0" "\n" < /proc/$(pgrep -x hysteria | head -1)/environ | grep -q "^GODEBUG=cpu.aes=off"'
+ok "an older VPN gets the new settings from the update" t_upgrade
 # sing-box refuses an empty user list, so it only runs once a device exists
 ok "sing-box runs inside the VPS" incus exec "$S" -- pgrep -x sing-box
 ok "sing-box service starts at boot" incus exec "$S" -- systemctl is-enabled vpsforge-singbox
