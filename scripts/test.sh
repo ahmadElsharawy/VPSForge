@@ -529,6 +529,13 @@ t "xray routes private ranges and this server's addresses to block" "yes" "$(vpn
 t "hysteria2 acl rejects the blocked addresses" "yes" "$(vpn_guest_apply_script | grep -q 'reject(\$bip)' && echo yes)"
 t "sing-box rejects private and blocked addresses" "yes" "$(vpn_guest_sb_script | grep -q 'ip_is_private' && vpn_guest_sb_script | grep -q '100.64.0.0/10.*\$blk' && echo yes)"
 t "wireguard and amneziawg units are made world-readable (0644), not left at umask 0600" "2" "$(( $(vpn_guest_wg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-wg.service') + $(vpn_guest_awg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-awg.service') ))"
+nt=$(net_tuning_case)
+for kv in "net.ipv4.tcp_fastopen=3" "net.ipv4.tcp_mtu_probing=1" "net.ipv4.tcp_slow_start_after_idle=0" "net.ipv4.tcp_tw_reuse=1" "net.ipv4.tcp_fin_timeout=15" "net.ipv4.ip_local_port_range=1024 65535" "net.ipv4.tcp_max_syn_backlog=8192" "net.core.default_qdisc=fq"; do
+  t "host net tuning writes $kv" 1 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -x -F "$kv")"
+done
+t "host net tuning keeps a value that is already big enough (somaxconn, netdev_max_backlog)" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -E '^net.core.(somaxconn|netdev_max_backlog)=')"
+t "host net tuning skips a setting this kernel does not have" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c 'tcp_max_tw_buckets')"
+t "host net tuning saves the old value for uninstall" 1 "$(printf '%s\n' "$nt" | sed '1,/^---orig/d' | grep -c -x -F 'net.ipv4.ip_local_port_range=32768 60999')"
 t "self-heal: wg0 down is applied again" applied "$(heal_case down - 51820)"
 t "self-heal: wg0 up is left alone" none "$(heal_case up - 51820)"
 t "self-heal: not run for 'collect' (apply.sh calls that)" none "$(heal_case down collect 51820)"
