@@ -264,37 +264,30 @@ hy_ok=1
 if [ ! -x /usr/local/bin/hysteria ]; then
   hy_ok=0
 elif command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-  if [ ! -f /etc/systemd/system/vpsforge-hy2.service ]; then
-    {
-      echo "[Unit]"
-      echo "Description=VPSForge VPN (Hysteria2)"
-      echo "After=network-online.target"
-      echo "[Service]"
-      echo "ExecStart=/usr/local/bin/hysteria server -c $D/hy.yaml"
-      echo "Restart=on-failure"
-      echo "LimitNOFILE=1048576"
-      echo "[Install]"
-      echo "WantedBy=multi-user.target"
-    } > /etc/systemd/system/vpsforge-hy2.service
+  # ChaCha20 for every client: without AES in the server's eyes Go picks it. Hysteria's client offers AES first even on a
+  # CPU without AES, and on a MT7621 router Go's AES-GCM carries about 10 Mbit/s per core against 43 for ChaCha20
+  # (Hysteria2 measured 5.4 -> 11.7 Mbit/s, 2026-12-22). On the server ChaCha20 is fast (NEON / SSE).
+  unit=$(printf '%s\n' "[Unit]" "Description=VPSForge VPN (Hysteria2)" "After=network-online.target" "[Service]" \
+    "Environment=GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off" "ExecStart=/usr/local/bin/hysteria server -c $D/hy.yaml" \
+    "Restart=on-failure" "LimitNOFILE=1048576" "[Install]" "WantedBy=multi-user.target")
+  if [ "$(cat /etc/systemd/system/vpsforge-hy2.service 2>/dev/null)" != "$unit" ]; then
+    printf '%s\n' "$unit" > /etc/systemd/system/vpsforge-hy2.service
     systemctl daemon-reload
     systemctl enable vpsforge-hy2 >/dev/null 2>&1
   fi
   systemctl restart vpsforge-hy2 || hy_ok=0
 elif command -v rc-service >/dev/null 2>&1; then
-  if [ ! -f /etc/init.d/vpsforge-hy2 ]; then
-    {
-      echo "#!/sbin/openrc-run"
-      echo "command=/usr/local/bin/hysteria"
-      echo "command_args=\"server -c $D/hy.yaml\""
-      echo "supervisor=supervise-daemon"
-    } > /etc/init.d/vpsforge-hy2
+  svc=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/hysteria" "command_args=\"server -c $D/hy.yaml\"" \
+    "supervisor=supervise-daemon" "export GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off")
+  if [ "$(cat /etc/init.d/vpsforge-hy2 2>/dev/null)" != "$svc" ]; then
+    printf '%s\n' "$svc" > /etc/init.d/vpsforge-hy2
     chmod 755 /etc/init.d/vpsforge-hy2
     rc-update add vpsforge-hy2 default >/dev/null 2>&1 || true
   fi
   rc-service vpsforge-hy2 restart >/dev/null 2>&1 || rc-service vpsforge-hy2 start >/dev/null 2>&1 || hy_ok=0
 else
   pkill -x hysteria 2>/dev/null || true
-  nohup /usr/local/bin/hysteria server -c "$D/hy.yaml" >/dev/null 2>&1 &
+  GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup /usr/local/bin/hysteria server -c "$D/hy.yaml" >/dev/null 2>&1 &
 fi
 [ "$hy_ok" = 1 ] || echo "WARNING: Hysteria2 did not start (Xray is running)." >&2
 EOF_APPLY
