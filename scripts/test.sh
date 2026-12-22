@@ -558,5 +558,6 @@ t "DNS cache script parses with sh" "ok" "$(printf '%s\n' "$dns" | sh -n && echo
 t "DNS cache asks all servers at once" "yes" "$(printf '%s\n' "$dns" | grep -q '"all-servers"' && echo yes)"
 t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(printf '%s\n' "$dns" | grep -oE '"server=[^"]+"' | wc -l | tr -d ' ')"
 t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
+t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]

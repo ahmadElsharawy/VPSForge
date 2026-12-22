@@ -36,6 +36,7 @@ ok "SNI saved on the VPS" test "$(vpn_get_sni "$S")" = "$TSNI"
 ok "Xray runs inside the VPS" incus exec "$S" -- pgrep -x xray
 ok "VPN port saved on the VPS" test "$(vpn_get_port "$S")" = "$PORT"
 ok "the VPN VPS resolves through its own DNS cache" incus exec "$S" -- sh -c 'grep -q "^nameserver 127.0.0.1" /etc/resolv.conf && systemctl is-active --quiet dnsmasq && getent hosts www.google.com >/dev/null'
+ok "Hysteria2 runs without AES preference (ChaCha20 for routers)" incus exec "$S" -- sh -c 'tr "\0" "\n" < /proc/$(pgrep -x hysteria | head -1)/environ | grep -q "^GODEBUG=cpu.aes=off"'
 ok "TCP $PORT forwarded to the VPS" t_fwd
 SBP=$(vpn_get_sb_port "$S")
 ok "sing-box port saved (VPN port - 10000 when it is 1024 or more)" test "$SBP" = "$((PORT - 10000))" -o "$PORT" -lt 11024
