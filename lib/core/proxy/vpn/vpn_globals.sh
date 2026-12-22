@@ -45,8 +45,9 @@ VPN_AWG_INNER_PORT=51821              # AmneziaWG listens on this UDP port insid
 VPN_AWG_I1="<b 0xc00000000108><r 32>"
 VPN_AWG_PORTS="443 2053 4443 8443 51821 2083 2087"
 # sing-box: a second VLESS+Reality server (same UUIDs, keys, short id and SNI as Xray's Reality) for weak routers.
-# Xray's Reality server always answers with AES-GCM; sing-box answers a client that uses fp=randomized with
-# ChaCha20 when that CPU has no AES (measured on a MT7621 router: 60 Mbps instead of 36). Routers need sing-box >= 1.14.8.
+# Xray's Reality server always answers with AES-GCM; sing-box takes the cipher from the client's order, so a router whose
+# client offers ChaCha20 first (DevGuard's sing-box does, with fp=chrome) gets ChaCha20 on a CPU without AES
+# (MT7621: AES-GCM in Go carries about a third as much). Routers need sing-box >= 1.14.8.
 VPN_SB_VERSION="v1.14.8"              # github.com/SagerNet/sing-box release (sha256 below = the release's own digests)
 VPN_SB_SHA256="amd64=6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7
 arm64=26f6c5b2d0b5aa6d7397e55dfe594bdcd4cdb2a40e196bbe01c2acacd111fd70"

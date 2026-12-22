@@ -326,7 +326,7 @@ t "label time is over" "1.2.3.4-v1-0d-unl" "$(_vpn_label_from v1 0 0 1000)"
 links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 41990)
 t "five links" "5" "$(wc -l <<< "$links" | tr -d ' ')"
 t "four links without a sing-box port" "4" "$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 | wc -l | tr -d ' ')"
-t "sing-box router link" "vless://ID@1.2.3.4:41990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=randomized&pbk=PUB&sid=SID&type=tcp#L-REALITY-ROUTER" "$(sed -n 5p <<< "$links")"
+t "sing-box router link" "vless://ID@1.2.3.4:41990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY-ROUTER" "$(sed -n 5p <<< "$links")"
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
