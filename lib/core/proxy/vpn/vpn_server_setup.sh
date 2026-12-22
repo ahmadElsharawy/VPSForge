@@ -40,5 +40,6 @@ vpn_server_setup() {
     [ -s "$D/tls.key" ] && [ -s "$D/tls.crt" ] && [ -s "$D/hy.key" ] && [ -s "$D/hy.crt" ]
     touch "$D/devices.txt"
   ' || { echo "ERROR: could not prepare the VPN keys and certificates inside $vps."; return 1; }
+  vpn_guest_dns "$vps"   # the VPN services resolve through the cache
   vpn_guest_apply "$vps" || { echo "ERROR: the VPN did not start inside $vps."; return 1; }
 }
