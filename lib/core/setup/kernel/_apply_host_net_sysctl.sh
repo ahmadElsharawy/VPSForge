@@ -1,11 +1,12 @@
 #!/bin/bash
-# Bigger UDP/TCP socket buffers (16 MB) and the fq queue on the host, for VPN traffic (Hysteria2/WireGuard/AmneziaWG
+# Bigger UDP/TCP socket buffers (16 MB), the fq queue and the other network settings of HOST_NET_SET / HOST_NET_MIN (TCP Fast Open,
+# MTU probing, no slow start after idle, bigger backlogs) on the host, for VPN traffic (Hysteria2/WireGuard/AmneziaWG
 # need big UDP buffers). A value that is already bigger is kept, and every value that changes is first saved by
 # _record_pre_install_sysctl, so "vpsforge uninstall" puts it back. net.core.default_qdisc is global to the host, so it
 # is set here; TCP BBR is per network namespace (each VPS has its own), so the VPN script inside the VPS sets it
 # and only the tcp_bbr / sch_fq modules are loaded here.
 _apply_host_net_sysctl() {
-  local key want=16777216 cur
+  local key want=16777216 cur pair
   modprobe tcp_bbr >/dev/null 2>&1 || true
   modprobe sch_fq >/dev/null 2>&1 || true
   {
@@ -32,6 +33,17 @@ _apply_host_net_sysctl() {
       _record_pre_install_sysctl net.core.default_qdisc
       echo "net.core.default_qdisc=fq"
     fi
-  } > /etc/sysctl.d/99-vpsforge-net.conf
-  sysctl -p /etc/sysctl.d/99-vpsforge-net.conf >/dev/null 2>&1 || true
+    # the settings that used to be set by hand on every server: now part of VPSForge, so a new or reinstalled server is as fast as the old ones
+    for pair in $HOST_NET_SET $HOST_NET_MIN; do
+      key="${pair%%=*}"; want="${pair#*=}"
+      cur=$(sysctl -n "$key" 2>/dev/null | tr '\t' ' ') || continue
+      [ -n "$cur" ] || continue   # this kernel has no such setting
+      case " $HOST_NET_MIN " in
+        *" $pair "*) [[ "$cur" =~ ^[0-9]+$ ]] && [ "$cur" -ge "$want" ] && continue ;;   # already big enough: keep it
+      esac
+      _record_pre_install_sysctl "$key"
+      echo "$key=${want//,/ }"
+    done
+  } > "$HOST_SYSCTL_DIR/99-vpsforge-net.conf"
+  sysctl -p "$HOST_SYSCTL_DIR/99-vpsforge-net.conf" >/dev/null 2>&1 || true
 }
