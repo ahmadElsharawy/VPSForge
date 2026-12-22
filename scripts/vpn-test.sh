@@ -56,7 +56,7 @@ no "bad name refused" vpn_add_device "$S" "bad name" 0 0
 ok "2 devices listed" test "$(vpn_list_devices "$S" | wc -l)" = "2"
 LINK=$(vpn_device_link "$S" phone)
 ok "device has a -TLS-VISION-ROUTER link to the sing-box TLS+Vision port" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$(vpn_get_sbtls_port "$S")?.*flow=xtls-rprx-vision&security=tls.*#.*-TLS-VISION-ROUTER$")" = "1"
-ok "device has 5 links incl. -REALITY-ROUTER to the sing-box port with fp=chrome" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$SBP?.*flow=xtls-rprx-vision.*fp=chrome.*#.*-REALITY-ROUTER$")" = "1"
+ok "device has a -REALITY-ROUTER link to the sing-box port with fp=chrome" test "$(vpn_device_sub "$S" phone | grep -c "^vless://.*:$SBP?.*flow=xtls-rprx-vision.*fp=chrome.*#.*-REALITY-ROUTER$")" = "1"
 ok "sing-box config has the devices' UUIDs, the Xray Reality key, short id and SNI" t_sb_conf
 ok "the link carries the chosen SNI" grep -q "sni=$TSNI&" <<< "$LINK"
 ok "phone link: vless, Reality, name IP-VPS-unl-unl" t_link
@@ -149,7 +149,7 @@ SUB=$(vpn_sub_url "$S" phone)
 ok "subscription address printed" test -n "$SUB"
 ok "subscription server runs" t_sub_service
 ok "firewall lets the subscription in" t_in
-ok "subscription gives the 5 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
+ok "subscription gives the 6 links and the usage header" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
 ok "an app adding ?flag=... still gets it" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}?flag=1"
 no "wrong token is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/0123456789abcdef0123456789abcdef"
 no "a path trick is refused" curl -fsS -m 5 "http://127.0.0.1:$P2/s/..%2ftokens"
