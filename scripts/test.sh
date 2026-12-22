@@ -553,5 +553,10 @@ t "awg_apply waits for the old amneziawg-go to let go of the port before 'up'" 1
 t "awg_apply and wg_apply retry 'up' and fail loudly when it never comes up" 2 "$(( $(vpn_guest_awg_script | grep -c 'could not come up') + $(vpn_guest_wg_script | grep -c 'could not come up') ))"
 t "wireguard and amneziawg forward-reject the blocked addresses" "2" "$(( $(vpn_guest_wg_script | grep -c 'blocked_ips.txt') / 3 + $(vpn_guest_awg_script | grep -c 'blocked_ips.txt') / 3 ))"
 
+dns=$(vpn_guest_dns_script)
+t "DNS cache script parses with sh" "ok" "$(printf '%s\n' "$dns" | sh -n && echo ok)"
+t "DNS cache asks all servers at once" "yes" "$(printf '%s\n' "$dns" | grep -q '"all-servers"' && echo yes)"
+t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(printf '%s\n' "$dns" | grep -oE '"server=[^"]+"' | wc -l | tr -d ' ')"
+t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]
