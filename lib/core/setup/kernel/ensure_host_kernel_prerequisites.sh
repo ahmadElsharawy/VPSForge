@@ -39,4 +39,6 @@ EOF
     _ensure_host_awg_kmod
     vpn_awg_kernel_refresh
   fi
+  # the 5-minute self-heal (check.sh) and the WireGuard script reach VPNs made before this version
+  vpn_guest_scripts_refresh
 }

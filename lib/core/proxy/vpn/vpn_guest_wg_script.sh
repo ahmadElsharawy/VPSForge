@@ -70,7 +70,10 @@ ip addr replace 10.66.66.1/24 dev wg0
 wg syncconf wg0 wg0.setconf.new || { echo "WARNING: WireGuard refused its config." >&2; exit 1; }
 mv -f wg0.setconf.new wg0.setconf
 ip link set wg0 mtu 1340   # the same MTU as the client configs
-ip link set wg0 up
+# the port can be busy for a moment: try again; if it never comes up say so (a silent DOWN interface serves nobody) and fail at the end
+up_rc=1
+for _try in 1 2 3 4 5 6 7 8 9 10; do ip link set wg0 up 2>/dev/null && { up_rc=0; break; }; sleep 1; done
+[ "$up_rc" = 0 ] || echo "WARNING: wg0 could not come up (is UDP ${WG_PORT} used by another program?)." >&2
 # 4) forwarding and NAT for the tunnel; private networks are refused (the same list as the Hysteria2 ACL)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 out=$(ip -4 route show default | awk '{ print $5; exit }')
@@ -108,6 +111,9 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl daemon-reload
     systemctl enable vpsforge-wg >/dev/null 2>&1
   fi
+  # umask 077 above makes the unit 0600, and systemd warns "world-inaccessible" at every boot: units are public config
+  chmod 644 /etc/systemd/system/vpsforge-wg.service 2>/dev/null || true
 fi
+exit "$up_rc"
 EOF_WG
 }
