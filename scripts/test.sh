@@ -529,6 +529,12 @@ t "xray routes private ranges and this server's addresses to block" "yes" "$(vpn
 t "hysteria2 acl rejects the blocked addresses" "yes" "$(vpn_guest_apply_script | grep -q 'reject(\$bip)' && echo yes)"
 t "sing-box rejects private and blocked addresses" "yes" "$(vpn_guest_sb_script | grep -q 'ip_is_private' && vpn_guest_sb_script | grep -q '100.64.0.0/10.*\$blk' && echo yes)"
 t "wireguard and amneziawg units are made world-readable (0644), not left at umask 0600" "2" "$(( $(vpn_guest_wg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-wg.service') + $(vpn_guest_awg_script | grep -c 'chmod 644 /etc/systemd/system/vpsforge-awg.service') ))"
+t "self-heal: wg0 down is applied again" applied "$(heal_case down - 51820)"
+t "self-heal: wg0 up is left alone" none "$(heal_case up - 51820)"
+t "self-heal: not run for 'collect' (apply.sh calls that)" none "$(heal_case down collect 51820)"
+t "self-heal: a VPN without WireGuard is left alone" none "$(heal_case down - -)"
+t "awg_apply waits for the old amneziawg-go to let go of the port before 'up'" 1 "$(vpn_guest_awg_script | grep -c 'pgrep -x amneziawg-go')"
+t "awg_apply and wg_apply retry 'up' and fail loudly when it never comes up" 2 "$(( $(vpn_guest_awg_script | grep -c 'could not come up') + $(vpn_guest_wg_script | grep -c 'could not come up') ))"
 t "wireguard and amneziawg forward-reject the blocked addresses" "2" "$(( $(vpn_guest_wg_script | grep -c 'blocked_ips.txt') / 3 + $(vpn_guest_awg_script | grep -c 'blocked_ips.txt') / 3 ))"
 
 echo "Passed: $pass  Failed: $failn"

@@ -111,6 +111,10 @@ if ip -d link show awg0 2>/dev/null | grep -qw amneziawg; then
 elif ip link add awgtest0 type amneziawg >/dev/null 2>&1; then
   ip link del awgtest0 >/dev/null 2>&1 || true
   pkill -x amneziawg-go >/dev/null 2>&1 || true
+  # pkill only sends the signal. Wait until the old daemon has let go of the UDP port: while it still holds it the kernel awg0
+  # cannot open its socket, 'ip link set up' fails and awg0 stays DOWN for ever (seen on a real VPS: "Could not create IPv4 socket").
+  w=0; while pgrep -x amneziawg-go >/dev/null 2>&1 && [ "$w" -lt 50 ]; do sleep 0.2; w=$((w + 1)); done
+  pkill -9 -x amneziawg-go >/dev/null 2>&1 && sleep 1
   ip link del awg0 >/dev/null 2>&1 || true
   rm -f /var/run/amneziawg/awg0.sock
   ip link add awg0 type amneziawg || { echo "WARNING: AmneziaWG failed to create awg0 in the kernel." >&2; exit 1; }
@@ -123,7 +127,10 @@ ip addr replace 10.77.77.1/24 dev awg0
 awg syncconf awg0 awg0.setconf.new || { echo "WARNING: AmneziaWG refused its config." >&2; exit 1; }
 mv -f awg0.setconf.new awg0.setconf
 ip link set awg0 mtu 1340   # the same MTU as the client configs
-ip link set awg0 up
+# the port can be busy for a moment: try again; if it never comes up say so (a silent DOWN interface serves nobody) and fail at the end
+up_rc=1
+for _try in 1 2 3 4 5 6 7 8 9 10; do ip link set awg0 up 2>/dev/null && { up_rc=0; break; }; sleep 1; done
+[ "$up_rc" = 0 ] || echo "WARNING: awg0 could not come up (is UDP ${AWG_PORT} used by another program?)." >&2
 # 4) forwarding and NAT for the tunnel; private networks are refused (same list as WireGuard/Hysteria2)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 out=$(ip -4 route show default | awk '{ print $5; exit }')
@@ -168,5 +175,6 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   # umask 077 above makes the unit 0600, and systemd warns "world-inaccessible" at every boot: units are public config
   chmod 644 /etc/systemd/system/vpsforge-awg.service 2>/dev/null || true
 fi
+exit "$up_rc"
 EOF_AWG
 }

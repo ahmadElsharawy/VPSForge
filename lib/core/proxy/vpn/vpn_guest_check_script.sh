@@ -9,6 +9,16 @@ vpn_guest_check_script() {
 #!/bin/sh
 D=/etc/vpsforge-vpn
 cd "$D" || exit 0
+# Self-heal (every 5 minutes, from the host cron): a WireGuard / AmneziaWG interface that is gone or DOWN (a failed apply, e.g. its UDP
+# port still busy; the host reloading the module) is brought back by its own apply script. Not for "collect", which apply.sh itself calls.
+if [ "${1:-}" != collect ]; then
+  for _p in wg awg; do
+    case "$_p" in wg) _port="${WG_PORT:-}" ;; *) _port="${AWG_PORT:-}" ;; esac
+    [ -n "$_port" ] && [ -f "$D/${_p}_apply.sh" ] || continue
+    ip -o link show "${_p}0" 2>/dev/null | grep -q '[<,]UP[,>]' && continue
+    if sh "$D/${_p}_apply.sh" >/dev/null 2>&1; then echo "HEAL ${_p}0 was down, applied again"; else echo "HEAL ${_p}0 is down and applying it again failed"; fi
+  done
+fi
 [ -s devices.txt ] || exit 0
 touch usage.txt
 # WireGuard, AmneziaWG and sing-box bytes go into usage.txt first (no-ops on a VPN without them)
