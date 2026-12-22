@@ -16,14 +16,18 @@ vpn_show_router() {
   if conf=$(vpn_device_wg_conf "$vps" "$name"); then printf '%s\n' "$conf"; else echo "(WireGuard is not ready on this VPN)"; fi
   echo "------------------------------------------------------------"
   echo
-  echo "3) Links: Add link (sing-box 1.14.8 or newer; -ROUTER links are the fast ones on a router)"
+  # Only the router links and Hysteria2: the other links are slower on a router, and a router that keeps both under one
+  # name could connect through the slow one.
+  echo "3) Links: Add link, paste all these lines in one message (sing-box 1.14.8 or newer)"
   links=$(vpn_device_sub "$vps" "$name") || links=""
   printf '%s\n' "$links" | grep -- '-ROUTER$'
-  printf '%s\n' "$links" | grep -v -- '-ROUTER$'
+  printf '%s\n' "$links" | grep -- '-HY2$'
   echo
   if vpn_sub_refresh "$vps" && url=$(vpn_sub_url "$vps" "$name"); then
-    echo "4) Subscription link (all links, updates by itself):"
-    echo "   $url"
+    case "$url" in
+      https://*) echo "4) Or the subscription link (updates by itself):"; echo "   $url" ;;
+      *) echo "4) The subscription link is http (this server has no TLS certificate): routers refuse it; paste the links above." ;;
+    esac
   fi
   echo
   echo "The router tries them in this order: AmneziaWG, WireGuard, then the links."
