@@ -7,7 +7,7 @@ vpn_guest_scripts_refresh() {
   local vps name new
   vpn_all_vps | while IFS='|' read -r vps _; do
     [ -n "$vps" ] && is_vps_running "$vps" || continue
-    for name in check wg_apply wg_collect awg_apply awg_collect sb_apply sb_collect apply; do
+    for name in check wg_apply wg_collect awg_apply awg_collect sb_apply sb_collect hy_collect apply; do
       case "$name" in
         check) new=$(vpn_guest_check_script) ;;
         wg_apply) new=$(vpn_guest_wg_script) ;;
@@ -16,6 +16,7 @@ vpn_guest_scripts_refresh() {
         awg_collect) new=$(vpn_guest_awg_collect_script) ;;
         sb_apply) new=$(vpn_guest_sb_script) ;;
         sb_collect) new=$(vpn_guest_sb_collect_script) ;;
+        hy_collect) new=$(vpn_guest_hy_collect_script) ;;
         apply) new=$(vpn_guest_apply_script) ;;
       esac
       printf '%s\n' "$new" | incus exec "$vps" --env D="$VPN_GUEST_DIR" --env N="$name.sh" -- sh -c 'cmp -s - "$D/$N"' 2>/dev/null && continue

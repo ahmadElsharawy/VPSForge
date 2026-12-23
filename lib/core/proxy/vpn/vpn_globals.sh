@@ -23,6 +23,7 @@ VPN_SUB_DIR="/opt/vpsforge/vpn-sub"   # on the server, one folder per VPN (by it
 VPN_SUB_UPDATE_HOURS=6                # VPN apps refresh a subscription this often (they can also update by hand)
 VPN_SNI="www.speedtest.net"           # Reality: the VPN looks like a visit to this HTTPS site (TLS 1.3 + HTTP/2)
 VPN_API_PORT=10085                    # Xray statistics API, only on 127.0.0.1 inside the VPS
+VPN_HY_API_PORT=10086                 # Hysteria2 Traffic Stats API, only on 127.0.0.1 inside the VPS
 VPN_TLS_INNER_PORT=18443              # port Xray's VLESS+TLS inbound listens on inside the VPS (TCP)
 VPN_HY_INNER_PORT=18444               # port Hysteria2 listens on inside the VPS (UDP)
 VPN_TLS_PORT_OFFSET=10000             # public VLESS+TLS port = public VPN port + this (TCP)

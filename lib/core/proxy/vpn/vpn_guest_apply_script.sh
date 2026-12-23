@@ -5,7 +5,7 @@
 # and (re)starts the vpsforge-vpn (Xray) and vpsforge-hy2 (Hysteria2) services, which also start
 # again after a reboot. A failing config never takes down the service that already works.
 # Run inside the VPS with:
-#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> [WG_PORT AWG_PORT SB_PORT SBTLS_PORT] sh apply.sh
+#   PORT=<8443> SNI=<site> API=<10085> TLS_PORT=<18443> HY_PORT=<18444> HY_MASQ=<url> [HY_API WG_PORT AWG_PORT SB_PORT SBTLS_PORT] sh apply.sh
 vpn_guest_apply_script() {
   cat <<'EOF_APPLY'
 #!/bin/sh
@@ -17,7 +17,9 @@ umask 077
 # inside the VPS (check.sh switching a device off) builds exactly the same configs.
 if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n "${HY_MASQ:-}" ]; then
   # this server's public address: kept from the last run when this one did not get it
-  [ -n "${HOST_IP:-}" ] || HOST_IP=$(sed -n "s/^HOST_IP='\(.*\)'\$/\1/p" apply.env 2>/dev/null)
+  [ -n "${HOST_IP:-}" ] || HOST_IP=$(sed -n "s/^HOST_IP='\(.*\)'\$/\1/p" apply.env 2>/dev/null || true)
+  [ -n "${HY_API:-}" ] || HY_API=$(sed -n "s/^HY_API='\(.*\)'\$/\1/p" apply.env 2>/dev/null || true)
+  HY_API=${HY_API:-10086}
   {
     echo "HOST_IP='${HOST_IP:-}'"
     echo "PORT='$PORT'"
@@ -25,6 +27,7 @@ if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n
     echo "API='$API'"
     echo "TLS_PORT='$TLS_PORT'"
     echo "HY_PORT='$HY_PORT'"
+    echo "HY_API='$HY_API'"
     echo "HY_MASQ='$HY_MASQ'"
     echo "WG_PORT='${WG_PORT:-}'"
     echo "AWG_PORT='${AWG_PORT:-}'"
@@ -35,6 +38,9 @@ if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n
 elif [ -f apply.env ]; then
   . ./apply.env
 fi
+HY_API=${HY_API:-10086}
+XRAY=$(command -v xray 2>/dev/null || echo /usr/local/bin/xray)
+HY=$(command -v hysteria 2>/dev/null || echo /usr/local/bin/hysteria)
 for v in PORT SNI API TLS_PORT HY_PORT HY_MASQ; do
   eval "val=\${$v:-}"
   [ -n "$val" ] || { echo "ERROR: VPN setting $v is missing; nothing was changed." >&2; exit 1; }
@@ -66,7 +72,7 @@ if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null;
   sysctl -q -w net.ipv4.tcp_rmem="4096 131072 16777216" >/dev/null 2>&1 || true
   sysctl -q -w net.ipv4.tcp_wmem="4096 65536 16777216" >/dev/null 2>&1 || true
 fi
-# count what was used so far: restarting Xray clears its counters
+# count what was used so far: restarting Xray or Hysteria2 clears their counters
 if [ -f check.sh ]; then sh check.sh collect >/dev/null 2>&1 || true; fi
 clients=""
 tls_clients=""
@@ -112,7 +118,7 @@ cat > config.new.json <<EOC
     {"type": "field", "outboundTag": "block", "ip": ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10"$blk]}]}
 }
 EOC
-out=$(/usr/local/bin/xray run -test -c config.new.json 2>&1) || { echo "$out" | tail -3; rm -f config.new.json; exit 1; }
+out=$("$XRAY" run -test -c config.new.json 2>&1) || { echo "$out" | tail -3; rm -f config.new.json; exit 1; }
 mv -f config.new.json config.json
 # Xray clients as "tag name id kind" lines (kind flow = Reality, noflow = TLS), enabled devices only
 : > clients.new
@@ -138,14 +144,14 @@ if [ -f xray.sig ] && [ -f clients.prev ] && [ "$(cat xray.sig)" = "$sig" ] && [
   # remove the users that are gone first, then add the new ones
   while [ "$hot_ok" = 1 ] && read -r tag name id kind; do
     [ -n "$tag" ] || continue
-    /usr/local/bin/xray api rmu --server=127.0.0.1:$API -tag="$tag" "$name" >/dev/null 2>&1 || hot_ok=0
+    "$XRAY" api rmu --server=127.0.0.1:$API -tag="$tag" "$name" >/dev/null 2>&1 || hot_ok=0
   done < clients.del
   while [ "$hot_ok" = 1 ] && read -r tag name id kind; do
     [ -n "$tag" ] || continue
     if [ "$kind" = flow ]; then fl=',"flow":"xtls-rprx-vision"'; else fl=''; fi
     if [ "$tag" = "vless-in" ]; then p=$PORT; else p=$TLS_PORT; fi
     printf '{"inbounds":[{"tag":"%s","listen":"0.0.0.0","port":%s,"protocol":"vless","settings":{"clients":[{"id":"%s"%s,"email":"%s","level":0}],"decryption":"none"}}]}\n' "$tag" "$p" "$id" "$fl" "$name" > add.json
-    /usr/local/bin/xray api adu --server=127.0.0.1:$API add.json >/dev/null 2>&1 || hot_ok=0
+    "$XRAY" api adu --server=127.0.0.1:$API add.json >/dev/null 2>&1 || hot_ok=0
   done < clients.add
   rm -f add.json clients.prev.s clients.new.s clients.add clients.del
 fi
@@ -183,7 +189,7 @@ elif command -v rc-service >/dev/null 2>&1; then
   rc-service vpsforge-vpn restart >/dev/null 2>&1 || rc-service vpsforge-vpn start
 else
   pkill -x xray 2>/dev/null || true
-  nohup /usr/local/bin/xray run -c "$D/config.json" >/dev/null 2>&1 &
+  nohup "$XRAY" run -c "$D/config.json" >/dev/null 2>&1 &
 fi
 # remember what Xray runs with, so the next change can use the hot path
 echo "$sig" > xray.sig
@@ -205,11 +211,23 @@ fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.
 if [ -z "$hy_users" ]; then
   # no device is on: Hysteria2 refuses an empty user list, so it is simply stopped
+  : > hy_users.txt
+  : > hy_users.prev
+  rm -f hy.sig
   if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then systemctl stop vpsforge-hy2 >/dev/null 2>&1 || true
   elif command -v rc-service >/dev/null 2>&1; then rc-service vpsforge-hy2 stop >/dev/null 2>&1 || true
   else pkill -x hysteria 2>/dev/null || true; fi
   exit 0
 fi
+# Traffic Stats API secret: generated once into a mode 600 file and never printed
+if [ ! -s hy_api.secret ]; then
+  head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \t\r\n' > hy_api.secret.new
+  chmod 600 hy_api.secret.new
+  mv -f hy_api.secret.new hy_api.secret
+else
+  chmod 600 hy_api.secret
+fi
+hy_secret=$(cat hy_api.secret 2>/dev/null || true)
 {
   echo "listen: :$HY_PORT"
   echo "tls:"
@@ -218,6 +236,9 @@ fi
   echo "auth:"
   echo "  type: command"
   echo "  command: $D/hy_auth.sh"
+  echo "trafficStats:"
+  echo "  listen: 127.0.0.1:$HY_API"
+  echo "  secret: \"$hy_secret\""
   echo "masquerade:"
   echo "  type: proxy"
   echo "  proxy:"
@@ -244,7 +265,21 @@ fi
 } > hy.yaml.new
 # Hysteria2 login: apps send either "<uuid>" or "<name>:<uuid>" (v2rayNG and the official
 # client differ), so a small script accepts both. It prints the device name (used as its id).
+# Devices removed, switched off or with a new id are kicked via the API after hy_users.txt is written.
 printf '%s' "$hy_users" > hy_users.new
+kick_json=""
+hy_old=""
+if [ -f hy_users.prev ]; then hy_old=hy_users.prev
+elif [ -f hy_users.txt ]; then hy_old=hy_users.txt; fi
+if [ -n "$hy_old" ]; then
+  kick_json=$(awk -F'|' '
+    FILENAME == "hy_users.new" { if ($1 != "") cur[$1] = $2; next }
+    $1 != "" && (!($1 in cur) || cur[$1] != $2) && !seen[$1]++ {
+      out = (out == "" ? "\"" $1 "\"" : out ",\"" $1 "\"")
+    }
+    END { if (out != "") printf "[%s]", out }
+  ' hy_users.new "$hy_old")
+fi
 mv -f hy_users.new hy_users.txt
 cat > hy_auth.sh.new <<'EOA'
 #!/bin/sh
@@ -261,34 +296,80 @@ chmod 755 hy_auth.sh.new
 mv -f hy_auth.sh.new hy_auth.sh
 mv -f hy.yaml.new hy.yaml
 hy_ok=1
-if [ ! -x /usr/local/bin/hysteria ]; then
+hy_need_restart=0
+hy_mode=nohup
+hy_unit=nohup
+if [ ! -x "$HY" ]; then
   hy_ok=0
 elif command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  hy_mode=systemd
   # ChaCha20 for every client: without AES in the server's eyes Go picks it. Hysteria's client offers AES first even on a
   # CPU without AES, and on a MT7621 router Go's AES-GCM carries about 10 Mbit/s per core against 43 for ChaCha20
   # (Hysteria2 measured 5.4 -> 11.7 Mbit/s, 2026-12-22). On the server ChaCha20 is fast (NEON / SSE).
-  unit=$(printf '%s\n' "[Unit]" "Description=VPSForge VPN (Hysteria2)" "After=network-online.target" "[Service]" \
+  hy_unit=$(printf '%s\n' "[Unit]" "Description=VPSForge VPN (Hysteria2)" "After=network-online.target" "[Service]" \
     "Environment=GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off" "ExecStart=/usr/local/bin/hysteria server -c $D/hy.yaml" \
     "Restart=on-failure" "LimitNOFILE=1048576" "[Install]" "WantedBy=multi-user.target")
-  if [ "$(cat /etc/systemd/system/vpsforge-hy2.service 2>/dev/null)" != "$unit" ]; then
-    printf '%s\n' "$unit" > /etc/systemd/system/vpsforge-hy2.service
-    systemctl daemon-reload
-    systemctl enable vpsforge-hy2 >/dev/null 2>&1
+  if [ "$(cat /etc/systemd/system/vpsforge-hy2.service 2>/dev/null)" != "$hy_unit" ]; then
+    printf '%s\n' "$hy_unit" > /etc/systemd/system/vpsforge-hy2.service
+    chmod 644 /etc/systemd/system/vpsforge-hy2.service 2>/dev/null || true
+    systemctl daemon-reload || hy_ok=0
+    systemctl enable vpsforge-hy2 >/dev/null 2>&1 || true
+    hy_need_restart=1
   fi
-  systemctl restart vpsforge-hy2 || hy_ok=0
+  systemctl is-active --quiet vpsforge-hy2 || hy_need_restart=1
 elif command -v rc-service >/dev/null 2>&1; then
-  svc=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/hysteria" "command_args=\"server -c $D/hy.yaml\"" \
+  hy_mode=openrc
+  hy_unit=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/hysteria" "command_args=\"server -c $D/hy.yaml\"" \
     "supervisor=supervise-daemon" "export GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off")
-  if [ "$(cat /etc/init.d/vpsforge-hy2 2>/dev/null)" != "$svc" ]; then
-    printf '%s\n' "$svc" > /etc/init.d/vpsforge-hy2
+  if [ "$(cat /etc/init.d/vpsforge-hy2 2>/dev/null)" != "$hy_unit" ]; then
+    printf '%s\n' "$hy_unit" > /etc/init.d/vpsforge-hy2
     chmod 755 /etc/init.d/vpsforge-hy2
     rc-update add vpsforge-hy2 default >/dev/null 2>&1 || true
+    hy_need_restart=1
   fi
-  rc-service vpsforge-hy2 restart >/dev/null 2>&1 || rc-service vpsforge-hy2 start >/dev/null 2>&1 || hy_ok=0
+  rc-service vpsforge-hy2 status >/dev/null 2>&1 || hy_need_restart=1
 else
-  pkill -x hysteria 2>/dev/null || true
-  GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup /usr/local/bin/hysteria server -c "$D/hy.yaml" >/dev/null 2>&1 &
+  hy_up=0
+  for c in /proc/[0-9]*/comm; do
+    if read -r x < "$c" 2>/dev/null && [ "$x" = "hysteria" ]; then hy_up=1; break; fi
+  done
+  [ "$hy_up" = 1 ] || hy_need_restart=1
 fi
-[ "$hy_ok" = 1 ] || echo "WARNING: Hysteria2 did not start (Xray is running)." >&2
+if [ "$hy_ok" = 1 ]; then
+  hy_sig=$(
+    {
+      printf 'mode:%s\n%s\n' "$hy_mode" "$hy_unit"
+      for _f in hy.yaml "$HY" hy.crt hy.key; do
+        printf 'file:%s\n' "$_f"
+        if [ -r "$_f" ]; then sha256sum "$_f" | awk '{ print $1 }'; else echo missing; fi
+      done
+    } | sha256sum | awk '{ print $1 }'
+  )
+  [ -f hy.sig ] && [ "$(cat hy.sig 2>/dev/null)" = "$hy_sig" ] || hy_need_restart=1
+  if [ "$hy_need_restart" = 0 ] && [ -n "$kick_json" ]; then
+    if [ -z "$hy_secret" ] || ! curl -fsS --max-time 5 -X POST \
+      -H "Authorization: $hy_secret" -H "Content-Type: application/json" \
+      -d "$kick_json" "http://127.0.0.1:$HY_API/kick" >/dev/null 2>&1; then
+      hy_need_restart=1
+    fi
+  fi
+  if [ "$hy_need_restart" = 1 ]; then
+    case "$hy_mode" in
+      systemd) systemctl restart vpsforge-hy2 || hy_ok=0 ;;
+      openrc) rc-service vpsforge-hy2 restart >/dev/null 2>&1 || rc-service vpsforge-hy2 start >/dev/null 2>&1 || hy_ok=0 ;;
+      nohup)
+        pkill -x hysteria 2>/dev/null || true
+        GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup "$HY" server -c "$D/hy.yaml" >/dev/null 2>&1 &
+        ;;
+    esac
+  fi
+fi
+if [ "$hy_ok" = 1 ]; then
+  printf '%s\n' "$hy_sig" > hy.sig.new && mv -f hy.sig.new hy.sig
+  cp -f hy_users.txt hy_users.prev
+else
+  rm -f hy.sig
+  echo "WARNING: Hysteria2 did not start (Xray is running)." >&2
+fi
 EOF_APPLY
 }

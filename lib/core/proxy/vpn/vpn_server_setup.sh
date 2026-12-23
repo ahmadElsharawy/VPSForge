@@ -17,6 +17,8 @@ vpn_server_setup() {
     || { echo "ERROR: could not write the sing-box script inside $vps."; return 1; }
   vpn_guest_sb_collect_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'umask 077; mkdir -p "$D"; cat > "$D/sb_collect.sh"' \
     || { echo "ERROR: could not write the sing-box counter script inside $vps."; return 1; }
+  vpn_guest_hy_collect_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'umask 077; mkdir -p "$D"; cat > "$D/hy_collect.sh"' \
+    || { echo "ERROR: could not write the Hysteria2 counter script inside $vps."; return 1; }
   vpn_guest_apply_script | incus exec "$vps" --env D="$VPN_GUEST_DIR" --env TLS_SNI="$(vpn_get_sni "$vps" tls)" --env HY_SNI="$(vpn_get_sni "$vps" hy)" -- sh -c '
     set -e
     umask 077
