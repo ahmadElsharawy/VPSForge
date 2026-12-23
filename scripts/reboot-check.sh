@@ -18,7 +18,8 @@ umask 077
 case "$mode" in
   show) rc_snapshot ;;
   save)
-    rc_snapshot > "$file" || exit 2
+    rc_snapshot > "$file"
+    [ -s "$file" ] || { echo "ERROR: nothing could be written to $file."; exit 2; }
     echo "Saved $(wc -l < "$file" | tr -d ' ') lines to $file. Reboot, then: sudo bash $0 compare $file" ;;
   compare)
     [ -s "$file" ] || { echo "ERROR: $file is missing; run '$0 save' before the reboot."; exit 2; }

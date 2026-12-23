@@ -19,6 +19,7 @@ for c in json.load(sys.stdin):
     echo "vps $name| status $status"
     echo "vps $name| setup ${rest%$'\r'}"
     [ "$status" = Running ] || continue
-    incus exec "$name" -- sh -c "$(rc_probe)" </dev/null | sed "s/^/vps $name| /"
+    { incus exec "$name" -- sh -c "$(rc_probe)" </dev/null || echo "could not be read inside"; } | sed "s/^/vps $name| /"
   done <<< "$list"
+  return 0
 }

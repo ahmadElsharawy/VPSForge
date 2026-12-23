@@ -15,13 +15,10 @@ rc_net_card() {
       tc qdisc show dev "$i" 2>/dev/null
       if command -v ethtool >/dev/null 2>&1; then
         ethtool -k "$i" 2>/dev/null | grep -E ': (on|off)' | sed 's/^/offload /'
-        ethtool -g "$i" 2>/dev/null | sed 's/^/ring /'
-        ethtool -l "$i" 2>/dev/null | sed 's/^/channels /'
+        # ring and channel sizes repeat their labels under two headings: keep the heading on each line
+        ethtool -g "$i" 2>/dev/null | awk '/Pre-set/ { h = "max"; next } /^Current/ { h = "now"; next } h != "" && /:/ { print "ring " h " " $0 }'
+        ethtool -l "$i" 2>/dev/null | awk '/Pre-set/ { h = "max"; next } /^Current/ { h = "now"; next } h != "" && /:/ { print "channels " h " " $0 }'
       fi
-    } | awk '{ print NR "\t" $0 }' | awk -F'\t' '
-      # ring and channel output repeats its labels under two headings: keep the heading in each line
-      /(ring|channels) (Pre-set|Current)/ { head = ($2 ~ /Pre-set/) ? "max" : "now" }
-      /(ring|channels) / { split($2, w, " "); if ($2 ~ /Pre-set|Current|parameters for/) next; sub(/^(ring|channels) /, w[1] " " head " ", $2) }
-      { print $2 }' | sed "s/^/card $i| /"
+    } | sed "s/^/card $i| /"
   done
 }
