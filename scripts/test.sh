@@ -561,6 +561,7 @@ t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$d
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
 hy2_hot_case
 sb_hot_case
+sni_chacha20_case
 tunnel_tuning_case
 reboot_check_case
 # an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change

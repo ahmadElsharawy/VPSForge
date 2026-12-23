@@ -268,7 +268,7 @@ if out=$(/usr/local/bin/sing-box check -c sb.json.new 2>&1); then
       openrc) rc-service vpsforge-singbox restart 9>&- >/dev/null 2>&1 || rc-service vpsforge-singbox start 9>&- >/dev/null 2>&1 || failed=1 ;;
       nohup)
         pkill -x sing-box 2>/dev/null && sleep 1
-        sh sb_rules.sh start
+        sh sb_rules.sh start || failed=1
         nohup /usr/local/bin/sing-box run -c "$D/sb.json" >/dev/null 2>&1 9>&- &
         ;;
     esac

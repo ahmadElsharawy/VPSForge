@@ -13,6 +13,7 @@ vpn_wizard_step_sni() {
   is_valid_vpn_sni "$sni" || { echo "ERROR: '$sni' is not a site name (example: www.microsoft.com)."; return 1; }
   echo "Checking that $sni speaks TLS 1.3 and HTTP/2..."
   vpn_sni_supported "$sni" || { echo "ERROR: $sni does not answer with TLS 1.3 + HTTP/2 from this server. Pick another site."; return 1; }
+  _vpn_warn_sni_chacha20 "$sni"
   VW_SNI="$sni"
   pref_set vpn_sni "$sni"
   # VLESS+TLS and Hysteria2 use a self-signed certificate: any site name works, it is only what a watcher sees

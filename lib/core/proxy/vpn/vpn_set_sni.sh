@@ -13,6 +13,7 @@ vpn_set_sni() {
     reality)
       echo "Checking that $sni speaks TLS 1.3 and HTTP/2..."
       vpn_sni_supported "$sni" || { echo "ERROR: $sni does not answer with TLS 1.3 + HTTP/2 from this server."; return 1; }
+      _vpn_warn_sni_chacha20 "$sni"
       key="user.vpsforge.vpn_sni"; files="";;
     tls) key="user.vpsforge.vpn_tls_sni"; files="tls.key tls.crt";;
     hy)  key="user.vpsforge.vpn_hy_sni";  files="hy.key hy.crt";;

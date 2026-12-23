@@ -18,6 +18,10 @@ if [ "${1:-}" != collect ]; then
     ip -o link show "${_p}0" 2>/dev/null | grep -q '[<,]UP[,>]' && continue
     if sh "$D/${_p}_apply.sh" >/dev/null 2>&1; then echo "HEAL ${_p}0 was down, applied again"; else echo "HEAL ${_p}0 is down and applying it again failed"; fi
   done
+  # Retry Hysteria2 if an earlier kick/restart failed (apply.sh removes hy.sig on failure)
+  if [ -s "$D/hy_users.txt" ] && [ ! -f "$D/hy.sig" ] && [ -x /usr/local/bin/hysteria ] && [ -f "$D/apply.sh" ]; then
+    if sh "$D/apply.sh" >/dev/null 2>&1; then echo "HEAL hy2 was unapplied, applied again"; else echo "HEAL hy2 apply failed again"; fi
+  fi
 fi
 [ -s devices.txt ] || exit 0
 touch usage.txt
@@ -36,14 +40,14 @@ awk -v now="$now" -v st=.stats -v newus=usage.txt.new '
       else if (line ~ /"value"/ && n != "") { v = line; gsub(/[^0-9]/, "", v); got[n] += v; n = "" }
     }
   }
-  { split($0, u, "|"); total[u[1]] = u[2]; active[u[1]] = u[3]; order[++k] = u[1] }
+  { split($0, u, "|"); total[u[1]] = u[2] + 0; active[u[1]] = u[3]; order[++k] = u[1] }
   END {
     for (i = 1; i <= k; i++) {
       m = order[i]; seen[m] = 1
       a = (got[m] > 0) ? now : active[m]
-      print m "|" (total[m] + got[m]) "|" a > newus
+      printf "%s|%.0f|%s\n", m, total[m] + got[m], a > newus
     }
-    for (m in got) if (!(m in seen)) print m "|" got[m] "|" now > newus
+    for (m in got) if (!(m in seen)) printf "%s|%.0f|%s\n", m, got[m], now > newus
     close(newus)
   }
 ' usage.txt
@@ -51,7 +55,7 @@ if [ -f usage.txt.new ]; then mv -f usage.txt.new usage.txt; fi
 rm -f .stats
 [ "${1:-}" = "collect" ] && exit 0
 awk -F'|' -v now="$now" -v us=usage.txt -v newdev=devices.txt.new '
-  BEGIN { while ((getline l < us) > 0) { split(l, u, "|"); used[u[1]] = u[2] } }
+  BEGIN { while ((getline l < us) > 0) { split(l, u, "|"); used[u[1]] = u[2] + 0 } }
   NF >= 2 {
     limit = ($6 == "" ? 0 : $6); ex = ($7 == "" ? 0 : $7); state = ($8 == "" ? "on" : $8)
     if (state == "on" && limit > 0 && used[$1] >= limit * 1073741824) { state = "off-data"; print "OFF " $1 " data" }

@@ -71,6 +71,7 @@ case "$url" in
     printf '%s|%s|%s\n' "$method" "$auth" "$url" >> "$HY_TEST_DIR/traffic.log"
     [ -f "$HY_TEST_DIR/traffic.fail" ] && exit 22
     cat "$HY_TEST_DIR/traffic.json" 2>/dev/null || printf '{}'
+    case "$url" in *clear=1*) printf '{}' > "$HY_TEST_DIR/traffic.json" ;; esac
     exit 0
     ;;
 esac
@@ -173,6 +174,36 @@ EOF_CU
   PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/hy_collect.sh"
   t "hy_collect: invalid JSON keeps usage.txt intact" "$u_snap" "$(cat "$d/usage.txt")"
   t "check script collects hysteria2 bytes" "yes" "$(vpn_guest_check_script | grep -q 'sh hy_collect.sh' && echo yes || echo no)"
+
+  # 10) End-to-end check.sh with exact 1 GB Hysteria2 usage: exact integer kept (no %.6g truncation),
+  #     device switched off and kicked without restart, counters preserved across cert restart, and self-heal retry.
+  vpn_guest_check_script | sed \
+    -e "s#/etc/vpsforge-vpn#$d#g" \
+    -e "s#/usr/local/bin/xray#$d/bin/xray#g" \
+    -e "s#/usr/local/bin/hysteria#$d/bin/hysteria#g" \
+    > "$d/check.sh"
+  printf 'alice|uuid-a|reality|0|0|1|0|on\nbob|uuid-b|reality|0|0|0|0|on\n' > "$d/devices.txt"
+  printf '{}' > "$d/traffic.json"
+  : > "$d/usage.txt"
+  : > "$d/hy2.restarts"
+  : > "$d/kick.log"
+  PATH="$d/bin:$PATH" HY_TEST_DIR="$d" PORT=8443 SNI=example.com API=10085 TLS_PORT=18443 HY_PORT=18449 HY_MASQ=https://example.com sh "$d/apply.sh" >/dev/null 2>&1
+  printf '{"alice":{"tx":500000000,"rx":573741824}}\n' > "$d/traffic.json"
+  out=$(PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/check.sh" 2>&1)
+  t "hy2 limit: exact 1 GB usage kept as integer (no scientific notation)" "1073741824" "$(awk -F'|' '$1=="alice"{print $2}' "$d/usage.txt")"
+  t "hy2 limit: check.sh marks alice off-data and keeps bob on" "off-data on" \
+    "$(awk -F'|' '$1=="alice"{print $8}' "$d/devices.txt") $(awk -F'|' '$1=="bob"{print $8}' "$d/devices.txt")"
+  t "hy2 limit: alice kicked without restarting hy2" "1 POST|$sec|[\"alice\"]|http://127.0.0.1:10086/kick" \
+    "$(wc -l < "$d/hy2.restarts" | tr -d ' ') $(tail -n 1 "$d/kick.log")"
+  printf '{"bob":{"tx":10000,"rx":20000}}\n' > "$d/traffic.json"
+  printf 'cert-v3\n' > "$d/hy.crt"
+  PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/apply.sh" >/dev/null 2>&1
+  t "hy2 restart: counters saved before restart and not double-counted" "2 30000" \
+    "$(wc -l < "$d/hy2.restarts" | tr -d ' ') $(awk -F'|' '$1=="bob"{print $2}' "$d/usage.txt")"
+  rm -f "$d/hy.sig"
+  out=$(PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/check.sh" 2>&1)
+  t "hy2 self-heal: missing hy.sig retried by check.sh" "3 yes" \
+    "$(wc -l < "$d/hy2.restarts" | tr -d ' ') $([ -f "$d/hy.sig" ] && echo yes || echo no)"
 
   rm -rf "$d"
 }

@@ -24,14 +24,14 @@ touch .sbc.v4 .sbc.v6
 awk -F'|' -v now="$now" '
   FILENAME == "sb_marks.txt" { k++; name[k] = $2; next }
   FILENAME == ".sbc.v4" || FILENAME == ".sbc.v6" { if ($1 + 0 > 0 && FNR <= k) add[name[FNR]] += $1; next }
-  FILENAME == "usage.txt" { j++; order[j] = $1; total[$1] = $2; active[$1] = $3; next }
+  FILENAME == "usage.txt" { j++; order[j] = $1; total[$1] = $2 + 0; active[$1] = $3; next }
   END {
     for (i = 1; i <= j; i++) {
       m = order[i]
       a = (add[m] > 0) ? now : active[m]
-      print m "|" (total[m] + add[m]) "|" a > "usage.txt.new"
+      printf "%s|%.0f|%s\n", m, total[m] + add[m], a > "usage.txt.new"
     }
-    for (m in add) if (!(m in total) && add[m] > 0) print m "|" add[m] "|" now > "usage.txt.new"
+    for (m in add) if (!(m in total) && add[m] > 0) printf "%s|%.0f|%s\n", m, add[m], now > "usage.txt.new"
     close("usage.txt.new")
   }
 ' sb_marks.txt .sbc.v4 .sbc.v6 usage.txt

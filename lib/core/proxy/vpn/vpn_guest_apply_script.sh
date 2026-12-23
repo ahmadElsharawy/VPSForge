@@ -358,7 +358,7 @@ if [ "$hy_ok" = 1 ]; then
       systemd) systemctl restart vpsforge-hy2 || hy_ok=0 ;;
       openrc) rc-service vpsforge-hy2 restart >/dev/null 2>&1 || rc-service vpsforge-hy2 start >/dev/null 2>&1 || hy_ok=0 ;;
       nohup)
-        pkill -x hysteria 2>/dev/null || true
+        pkill -x hysteria 2>/dev/null && sleep 1 || true
         GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup "$HY" server -c "$D/hy.yaml" >/dev/null 2>&1 &
         ;;
     esac

@@ -29,16 +29,16 @@ awk -F'|' -v now="$now" '
     seen[t[1]] = tot
     next
   }
-  FILENAME == "usage.txt" { split($0, u, "|"); k++; order[k] = u[1]; total[u[1]] = u[2]; active[u[1]] = u[3]; next }
+  FILENAME == "usage.txt" { split($0, u, "|"); k++; order[k] = u[1]; total[u[1]] = u[2] + 0; active[u[1]] = u[3]; next }
   END {
-    for (p in seen) print p "|" seen[p] > "@K@_last.new"
+    for (p in seen) printf "%s|%.0f\n", p, seen[p] > "@K@_last.new"
     close("@K@_last.new")
     for (i = 1; i <= k; i++) {
       m = order[i]
       a = (add[m] > 0) ? now : active[m]
-      print m "|" (total[m] + add[m]) "|" a > "usage.txt.new"
+      printf "%s|%.0f|%s\n", m, total[m] + add[m], a > "usage.txt.new"
     }
-    for (m in add) if (!(m in total) && add[m] > 0) print m "|" add[m] "|" now > "usage.txt.new"
+    for (m in add) if (!(m in total) && add[m] > 0) printf "%s|%.0f|%s\n", m, add[m], now > "usage.txt.new"
     close("usage.txt.new")
   }
 ' @K@_peers.txt @K@_last.txt .@K@t usage.txt

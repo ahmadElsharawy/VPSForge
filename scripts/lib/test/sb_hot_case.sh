@@ -28,6 +28,10 @@ sb_hot_case() {
   sb_hot_host "$d" vpn_guest_apply v
   rm -f "$d/bytes.$lap_mark"
   t "sb: traffic of the new device's mark is counted for it" "5000" "$(awk -F'|' '$1 == "laptop" { print $2 }' "$d/usage.txt")"
+  echo 1073736824 > "$d/bytes.$lap_mark"
+  sb_hot_host "$d" vpn_guest_apply v
+  rm -f "$d/bytes.$lap_mark"
+  t "sb: 1 GB traffic stays exact integer (no scientific notation)" "1073741824" "$(awk -F'|' '$1 == "laptop" { print $2 }' "$d/usage.txt")"
 
   sb_hot_host "$d" vpn_remove_device v laptop >/dev/null
   t "sb: removing a device restarts nothing and blocks it" "1 ok" "$(wc -l < "$d/restarts" | tr -d ' ') $(sb_hot_state "$d")"
