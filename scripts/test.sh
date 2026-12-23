@@ -533,7 +533,15 @@ nt=$(net_tuning_case)
 for kv in "net.ipv4.tcp_fastopen=3" "net.ipv4.tcp_mtu_probing=1" "net.ipv4.tcp_slow_start_after_idle=0" "net.ipv4.tcp_tw_reuse=1" "net.ipv4.tcp_fin_timeout=15" "net.ipv4.ip_local_port_range=1024 65535" "net.ipv4.tcp_max_syn_backlog=8192" "net.core.default_qdisc=fq"; do
   t "host net tuning writes $kv" 1 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -x -F "$kv")"
 done
-t "host net tuning keeps a value that is already big enough (somaxconn, netdev_max_backlog)" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -E '^net.core.(somaxconn|netdev_max_backlog)=')"
+for kv in "net.core.somaxconn=4096" "net.core.netdev_max_backlog=50000"; do
+  t "host net tuning keeps a value that is already big enough and writes it for reboots: $kv" 1 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c -x -F "$kv")"
+done
+t "host net tuning does not save a value it did not change (somaxconn, netdev_max_backlog)" 0 "$(printf '%s\n' "$nt" | sed '1,/^---orig/d' | grep -c -E '^net.core.(somaxconn|netdev_max_backlog)=')"
+ntb=$(NET_TUNING_BIG=1 net_tuning_case)
+for kv in "net.core.rmem_max=33554432" "net.ipv4.tcp_wmem=4096 16384 16777216" "net.core.default_qdisc=fq"; do
+  t "host net tuning on a host already tuned by hand writes $kv" 1 "$(printf '%s\n' "$ntb" | sed '/^---orig/,$d' | grep -c -x -F "$kv")"
+done
+t "host net tuning on a host already tuned by hand saves none of those" 0 "$(printf '%s\n' "$ntb" | sed '1,/^---orig/d' | grep -c -E '^net.(core.(rmem_max|default_qdisc)|ipv4.tcp_wmem)=')"
 t "host net tuning skips a setting this kernel does not have" 0 "$(printf '%s\n' "$nt" | sed '/^---orig/,$d' | grep -c 'tcp_max_tw_buckets')"
 t "host net tuning saves the old value for uninstall" 1 "$(printf '%s\n' "$nt" | sed '1,/^---orig/d' | grep -c -x -F 'net.ipv4.ip_local_port_range=32768 60999')"
 zi=$(zram_case install); zn=$(zram_case nozram); zr=$(zram_case run); zg=$(zram_case guard)
