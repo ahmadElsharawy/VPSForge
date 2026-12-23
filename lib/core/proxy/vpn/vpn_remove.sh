@@ -61,6 +61,12 @@ vpn_remove() {
         $ipt -t mangle -D PREROUTING -m connmark ! --mark 0 -j CONNMARK --restore-mark >/dev/null 2>&1 || true
         $ipt -t mangle -F VPSF_SB >/dev/null 2>&1 || true
         $ipt -t mangle -X VPSF_SB >/dev/null 2>&1 || true
+        $ipt -D OUTPUT -j VPSF_SBB >/dev/null 2>&1 || true
+        $ipt -D INPUT -j VPSF_SBI >/dev/null 2>&1 || true
+        for c in VPSF_SBB VPSF_SBI; do
+          $ipt -F $c >/dev/null 2>&1 || true
+          $ipt -X $c >/dev/null 2>&1 || true
+        done
       done
       rm -f /etc/systemd/system/vpsforge-singbox.service /etc/init.d/vpsforge-singbox /usr/local/bin/sing-box /etc/sysctl.d/99-vpsforge-vpn.conf
       rm -f /etc/systemd/system/vpsforge-wg.service /etc/systemd/system/vpsforge-awg.service

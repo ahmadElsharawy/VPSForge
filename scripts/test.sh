@@ -560,6 +560,7 @@ t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(pr
 t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
 hy2_hot_case
+sb_hot_case
 # an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change
 RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old > "$RG/b/apply.sh"
 (

@@ -15,7 +15,15 @@ vpn_add_device() {
     cd "$D"
     touch devices.txt usage.txt
     if awk -F"|" -v n="$NAME" "\$1 == n { f = 1 } END { exit !f }" devices.txt; then echo "EXISTS"; exit 3; fi
-    id=$(/usr/local/bin/xray uuid)
+    # a spare identity the running sing-box already has, so adding the device restarts nothing (same lock as sb_apply.sh)
+    id=""
+    if [ -s sb_spares.txt ]; then
+      exec 9>sb.lock
+      if command -v flock >/dev/null 2>&1; then flock -w 60 9 || true; fi
+      id=$(head -n 1 sb_spares.txt)
+      sed 1d sb_spares.txt > sb_spares.tmp && mv -f sb_spares.tmp sb_spares.txt
+    fi
+    [ -n "$id" ] || id=$(/usr/local/bin/xray uuid)
     echo "$NAME|$id|full|||$LIMIT|$EXPIRES|on" >> devices.txt
     awk -F"|" -v n="$NAME" "\$1 != n" usage.txt > usage.txt.new; mv -f usage.txt.new usage.txt; echo "$NAME|0|0" >> usage.txt
   ' </dev/null 2>&1)

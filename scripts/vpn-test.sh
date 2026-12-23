@@ -47,7 +47,9 @@ ok "the first VPN is still there" incus exec "$S" -- pgrep -x xray
 
 echo "-- devices"
 ok "add device phone (unlimited)" vpn_add_device "$S" phone 0 0
+SBPID=$(incus exec "$S" -- pgrep -x sing-box </dev/null)
 ok "add device laptop (50 GB, 30 days)" vpn_add_device "$S" laptop 50 30
+ok "adding a device did not restart sing-box" test "$(incus exec "$S" -- pgrep -x sing-box </dev/null)" = "$SBPID"
 ok "Hysteria2 runs without AES preference (ChaCha20 for routers)" incus exec "$S" -- sh -c 'tr "\0" "\n" < /proc/$(pgrep -x hysteria | head -1)/environ | grep -q "^GODEBUG=cpu.aes=off"'
 ok "an older VPN gets the new settings from the update" t_upgrade
 # sing-box refuses an empty user list, so it only runs once a device exists
@@ -183,9 +185,13 @@ echo "-- remove"
 LSUB=$(vpn_sub_url "$S" laptop)
 vpn_sub_refresh "$S" >/dev/null 2>&1
 ok "laptop has a working subscription" t_sub "${LSUB/$PUBLIC_IP/127.0.0.1}"
+LID=$(incus exec "$S" -- awk -F'|' '$1 == "laptop" { print $2 }' "$VPN_GUEST_DIR/devices.txt" </dev/null)
+SBPID=$(incus exec "$S" -- pgrep -x sing-box </dev/null)
 ok "remove a device" vpn_remove_device "$S" laptop
 ok "1 device left" test "$(vpn_list_devices "$S" | wc -l)" = "1"
-no "removed device is gone from sing-box" incus exec "$S" -- grep -q '"name":"laptop"' "$VPN_GUEST_DIR/sb.json"
+no "removed device is gone from sing-box" incus exec "$S" -- grep -q "$LID" "$VPN_GUEST_DIR/sb.json"
+ok "removing a device did not restart sing-box" test "$(incus exec "$S" -- pgrep -x sing-box </dev/null)" = "$SBPID"
+ok "the running sing-box has the removed device blocked" incus exec "$S" -- sh -c 'iptables -S VPSF_SBB | grep -q "REJECT"'
 no "removed device is gone from Xray" incus exec "$S" -- grep -q '"email":"laptop"' "$VPN_GUEST_DIR/config.json"
 no "removed device's subscription link stops" curl -fsS -m 5 "${LSUB/$PUBLIC_IP/127.0.0.1}"
 ok "the other device's link still works" t_sub "${SUB/$PUBLIC_IP/127.0.0.1}"
