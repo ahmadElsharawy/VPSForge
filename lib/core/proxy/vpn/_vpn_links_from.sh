@@ -9,11 +9,14 @@
 #  -TLS-VISION-ROUTER: VLESS+TLS with flow xtls-rprx-vision, served by sing-box (Xray's TLS inbound has no flow);
 #  no fp, so the client can offer ChaCha20 first. A flow means the router cannot use kernel TLS (kTLS) on it.
 # The only place their format lives: the subscription and "Show the links" both use it.
-#   _vpn_links_from <id> <reality_pub> <short_id> <label> <public_port> <reality_sni> <tls_sni> <hy_sni> <hy_udp_port> <sb_tcp_port> <sbtls_tcp_port>
+#  -HY2: the certificate is self-signed (insecure=1), so the link carries its SHA-256 (pinSHA256): the client then
+#  accepts only this server's certificate, not anyone who answers on the way.
+#   _vpn_links_from <id> <reality_pub> <short_id> <label> <public_port> <reality_sni> <tls_sni> <hy_sni> <hy_udp_port> <sb_tcp_port> <sbtls_tcp_port> [hy_cert_sha256]
 _vpn_links_from() {
-  local id="$1" pub="$2" sid="$3" label="$4" ext="$5" sni="$6" tls_sni="$7" hy_sni="$8" hy_port="$9" sb_port="${10:-}" sbtls_port="${11:-}"
+  local id="$1" pub="$2" sid="$3" label="$4" ext="$5" sni="$6" tls_sni="$7" hy_sni="$8" hy_port="$9" sb_port="${10:-}" sbtls_port="${11:-}" hy_pin="${12:-}"
+  [[ "$hy_pin" =~ ^[0-9a-f]{64}$ ]] || hy_pin=""
   echo "vless://${id}@${PUBLIC_IP}:${ext}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${sni}&fp=chrome&pbk=${pub}&sid=${sid}&type=tcp#${label}-REALITY"
-  echo "hysteria2://${id}@${PUBLIC_IP}:${hy_port}/?insecure=1&sni=${hy_sni}#${label}-HY2"
+  echo "hysteria2://${id}@${PUBLIC_IP}:${hy_port}/?insecure=1&sni=${hy_sni}${hy_pin:+&pinSHA256=$hy_pin}#${label}-HY2"
   echo "vless://${id}@${PUBLIC_IP}:$((ext + VPN_TLS_PORT_OFFSET))?security=tls&encryption=none&alpn=http/1.1&allowInsecure=1&insecure=1&fp=ios&type=tcp&sni=${tls_sni}#${label}-TLS"
   echo "vless://${id}@${PUBLIC_IP}:$((ext + VPN_TLS_PORT_OFFSET))?security=tls&encryption=none&alpn=http/1.1&allowInsecure=1&insecure=1&type=tcp&sni=${tls_sni}#${label}-TLS-ROUTER"
   [ -z "$sb_port" ] || echo "vless://${id}@${PUBLIC_IP}:${sb_port}?encryption=none&flow=xtls-rprx-vision&security=reality&sni=${sni}&fp=chrome&pbk=${pub}&sid=${sid}&type=tcp#${label}-REALITY-ROUTER"

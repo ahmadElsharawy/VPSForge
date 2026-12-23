@@ -8,9 +8,10 @@ vpn_device_sub() {
   line=$(vpn_list_devices "$vps" | awk -F'|' -v n="$name" '$1 == n { print; exit }')
   IFS='|' read -r _ id _ _ used limit expires _ <<< "$line"
   [ -n "$id" ] || return 1
-  keys=$(incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'cat "$D/server.pub" "$D/short.id"' </dev/null 2>/dev/null) || return 1
+  keys=$(_vpn_guest_keys "$vps") || return 1
   [ -n "${PUBLIC_IP:-}" ] || get_public_ip >/dev/null 2>&1
   _vpn_links_from "$id" "$(sed -n 1p <<< "$keys")" "$(sed -n 2p <<< "$keys")" \
     "$(_vpn_label_from "$vps" "$used" "$limit" "$expires")" "$ext" \
-    "$(vpn_get_sni "$vps")" "$(vpn_get_sni "$vps" tls)" "$(vpn_get_sni "$vps" hy)" "$(vpn_get_hy_port "$vps")" "$(vpn_get_sb_port "$vps")" "$(vpn_get_sbtls_port "$vps")"
+    "$(vpn_get_sni "$vps")" "$(vpn_get_sni "$vps" tls)" "$(vpn_get_sni "$vps" hy)" "$(vpn_get_hy_port "$vps")" "$(vpn_get_sb_port "$vps")" "$(vpn_get_sbtls_port "$vps")" \
+    "$(sed -n 's/^pin=//p' <<< "$keys")"
 }
