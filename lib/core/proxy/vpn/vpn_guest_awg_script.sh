@@ -131,10 +131,14 @@ ip link set awg0 mtu 1340   # the same MTU as the client configs
 up_rc=1
 for _try in 1 2 3 4 5 6 7 8 9 10; do ip link set awg0 up 2>/dev/null && { up_rc=0; break; }; sleep 1; done
 [ "$up_rc" = 0 ] || echo "WARNING: awg0 could not come up (is UDP ${AWG_PORT} used by another program?)." >&2
+# an fq queue on the tunnel (set here so a reboot keeps it; this is the VPS's own awg0, the server is not touched)
+if command -v tc >/dev/null 2>&1; then tc qdisc replace dev awg0 root fq >/dev/null 2>&1 || echo "WARNING: no fq queue on awg0." >&2; fi
 # 4) forwarding and NAT for the tunnel; private networks are refused (same list as WireGuard/Hysteria2)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 out=$(ip -4 route show default | awk '{ print $5; exit }')
 [ -n "$out" ] || { echo "WARNING: no default route for AmneziaWG NAT." >&2; exit 1; }
+# UDP GRO for forwarded packets on the VPS's own network card (also lost at a reboot when set by hand)
+if command -v ethtool >/dev/null 2>&1; then ethtool -K "$out" rx-udp-gro-forwarding on >/dev/null 2>&1 || echo "WARNING: $out refused rx-udp-gro-forwarding." >&2; fi
 iptables -t nat -C POSTROUTING -s 10.77.77.0/24 -o "$out" -j MASQUERADE 2>/dev/null \
   || iptables -t nat -A POSTROUTING -s 10.77.77.0/24 -o "$out" -j MASQUERADE
 for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do

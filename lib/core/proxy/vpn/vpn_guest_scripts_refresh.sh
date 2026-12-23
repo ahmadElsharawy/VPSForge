@@ -24,6 +24,7 @@ vpn_guest_scripts_refresh() {
         && echo "  VPN scripts: $name.sh updated inside $vps." \
         || echo "  VPN scripts: could not update $name.sh inside $vps."
     done
+    _vpn_ensure_ethtool "$vps"   # wg_apply.sh and awg_apply.sh need it; a VPN made before does not have it
     # a VPN made before the DNS cache gets it now (nothing happens when it is already in place)
     incus exec "$vps" -- grep -qs "^nameserver 127.0.0.1" /etc/resolv.conf </dev/null || vpn_guest_dns "$vps" </dev/null
     incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c '[ "$(cd "$D" && cat apply.sh wg_apply.sh awg_apply.sh sb_apply.sh 2>/dev/null | sha256sum)" = "$(cat "$D/applied.sig" 2>/dev/null)" ]' </dev/null && continue

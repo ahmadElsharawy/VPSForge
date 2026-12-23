@@ -561,6 +561,7 @@ t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$d
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
 hy2_hot_case
 sb_hot_case
+tunnel_tuning_case
 # an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change
 RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old > "$RG/b/apply.sh"
 (
@@ -568,6 +569,7 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   vpn_all_vps() { printf 'a|x\nb|x\n'; }
   is_vps_running() { return 0; }
   vpn_sub_refresh() { return 0; }
+  _vpn_ensure_ethtool() { return 0; }   # never a real package manager in a test
   _vpn_guest_run_script() { echo "$1" >> "$RG/applied"; [ ! -f "$RG/fail" ]; }
   incus() { local v="$2" kv=(); shift 2; while [ "$1" != "--" ]; do case "$1" in --env) kv+=("$2"); shift ;; esac; shift; done; shift
     [ "$1" = grep ] && return 0; env "${kv[@]}" D="$RG/$v" "$@"; }
