@@ -562,6 +562,7 @@ t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd
 hy2_hot_case
 sb_hot_case
 tunnel_tuning_case
+reboot_check_case
 # an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change
 RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old > "$RG/b/apply.sh"
 (

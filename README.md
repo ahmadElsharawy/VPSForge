@@ -81,6 +81,12 @@ timeline
 
 > 💡 **How to read it:** each line is a release and what it added; v5.0.0 is the sum of everything above it.
 
+## 🔁 VPN device changes and reboots (after v5.0.12)
+
+- **Changing one device no longer cuts the others.** Adding, removing or switching off a device (also by its data limit or days) leaves the other users connected on every protocol, and Hysteria2 bytes now count in the data limit. sing-box keeps 16 unused identities loaded for new devices. It still restarts once: on the first update to this version, when those 16 are used up, when a device that was switched off before the last restart is renewed, and when ports, the SNI, keys, certificates or the program change. A removed device may stay connected to sing-box until the next restart, but nothing it asks for reaches the internet.
+- **Tunnel settings survive a reboot:** every VPN VPS sets the `fq` queue on `wg0` / `awg0` and UDP GRO forwarding on its own network card at each start.
+- **Check a reboot:** `sudo bash scripts/reboot-check.sh save` before, `sudo bash scripts/reboot-check.sh compare` after. It lists what did not come back (network card, kernel settings, modules, each VPS with its services, tunnels, ports and NAT) and changes nothing.
+
 ## ✨ What's new in v4.4.0
 
 - **sing-box Reality for weak routers:** every VPN gets a sixth protocol, a second VLESS+Reality server run by sing-box (v1.14.8, pinned and sha256-checked). It uses the same devices, UUIDs, Reality keys, short id and SNI as the Xray Reality, so nothing changes for existing devices except one more link, `...-REALITY-ROUTER` (fp=randomized). Xray's Reality always picks AES-GCM, which is slow on router CPUs without AES (MT7621: 36 Mbps); sing-box picks ChaCha20 for such a client (60 Mbps measured). Routers need **sing-box 1.14.8 or newer**.
