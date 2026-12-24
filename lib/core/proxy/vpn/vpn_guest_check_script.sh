@@ -20,7 +20,9 @@ if [ "${1:-}" != collect ]; then
   done
   # Retry Hysteria2 if an earlier kick/restart failed (apply.sh removes hy.sig on failure)
   if [ -s "$D/hy_users.txt" ] && [ ! -f "$D/hy.sig" ] && [ -x /usr/local/bin/hysteria ] && [ -f "$D/apply.sh" ]; then
-    if sh "$D/apply.sh" >/dev/null 2>&1; then echo "HEAL hy2 was unapplied, applied again"; else echo "HEAL hy2 apply failed again"; fi
+    # apply.sh ends well even when only Hysteria2 failed (Xray runs): hy.sig tells
+    sh "$D/apply.sh" >/dev/null 2>&1 || true
+    if [ -f "$D/hy.sig" ]; then echo "HEAL hy2 was unapplied, applied again"; else echo "HEAL hy2 apply failed again"; fi
   fi
 fi
 [ -s devices.txt ] || exit 0
