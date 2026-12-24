@@ -204,6 +204,11 @@ EOF_CU
   out=$(PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/check.sh" 2>&1)
   t "hy2 self-heal: missing hy.sig retried by check.sh" "3 yes" \
     "$(wc -l < "$d/hy2.restarts" | tr -d ' ') $([ -f "$d/hy.sig" ] && echo yes || echo no)"
+  t "hy2 self-heal: says it was applied again" 1 "$(grep -c '^HEAL hy2 was unapplied, applied again' <<< "$out")"
+  rm -f "$d/hy.sig"; : > "$d/restart.fail"
+  out=$(PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/check.sh" 2>&1)
+  t "hy2 self-heal: a failure is not called applied" "1 0" \
+    "$(grep -c '^HEAL hy2 apply failed again' <<< "$out") $(grep -c 'applied again$' <<< "$out")"
 
   rm -rf "$d"
 }

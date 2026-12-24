@@ -798,6 +798,8 @@ flowchart LR
 
 **Coming back after a drop.** If the computer or router loses the connection without closing it (reboot, new internet address), the VPS frees the port after about 45 seconds. A watchdog in the VPS also cuts a login that stayed connected without its port, so a Dropbear client that did not notice the refusal connects again. The tunnel is back in about a minute and a half.
 
+**Support tunnels for several routers (menu 12 > 4 > 3).** Choose the VPS, the first port and how many routers. Each router gets its own port, its own login and its own key, and the settings of each one are printed, with the server's host key. A router can only open its own port, so a leaked key is taken back (*More > new key*) without touching the others.
+
 **Manage them** in *My tunnels*: one table with each tunnel's state (`ACTIVE - connected`, `ACTIVE - waiting for your PC`, `STOPPED`), and start / stop / edit / delete for one tunnel or for all tunnels of a VPS.
 
 ---
