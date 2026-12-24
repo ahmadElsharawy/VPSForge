@@ -15,7 +15,9 @@ _vpn_programs_settle() {
     else
       echo "  VPN programs: the new $p did not start inside $vps; going back to the old one (tried again at the next update)."
       incus exec "$vps" --env P="$p" --env D="$VPN_GUEST_DIR" -- sh -c '
-        rm -f "$D/applied.sig"; mv -f "/usr/local/bin/$P.vpsforge-old" "/usr/local/bin/$P" && rm -f "/usr/local/bin/$P.vpsforge-ran"' </dev/null \
+        rm -f "$D/applied.sig"
+        case "$P" in xray) rm -f "$D/xray.sig" ;; hysteria) rm -f "$D/hy.sig" ;; sing-box) rm -f "$D/sb.loaded" ;; esac
+        mv -f "/usr/local/bin/$P.vpsforge-old" "/usr/local/bin/$P" && rm -f "/usr/local/bin/$P.vpsforge-ran"' </dev/null \
         || echo "  VPN programs: ERROR: the old $p could not be put back inside $vps."
       back=1
     fi

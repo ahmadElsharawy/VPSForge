@@ -180,6 +180,8 @@ if [ -n "$xray_file" ]; then
     case "$xray_file" in
       *.service)
         systemctl daemon-reload; systemctl enable vpsforge-vpn >/dev/null 2>&1 || true
+        # a program or file that crashed 5 times in 10 s has used up systemd's starts: the good one would be refused too
+        systemctl reset-failed vpsforge-vpn >/dev/null 2>&1 || true
         systemctl restart vpsforge-vpn || xray_ok=0 ;;
       *)
         chmod 755 "$xray_file"; rc-update add vpsforge-vpn default >/dev/null 2>&1 || true
@@ -362,7 +364,9 @@ if [ "$hy_ok" = 1 ]; then
   fi
   if [ "$hy_need_restart" = 1 ]; then
     case "$hy_mode" in
-      systemd) systemctl restart vpsforge-hy2 || hy_ok=0 ;;
+      systemd)
+        systemctl reset-failed vpsforge-hy2 >/dev/null 2>&1 || true
+        systemctl restart vpsforge-hy2 || hy_ok=0 ;;
       openrc) rc-service vpsforge-hy2 restart 8>&- >/dev/null 2>&1 || rc-service vpsforge-hy2 start 8>&- >/dev/null 2>&1 || hy_ok=0 ;;
       nohup)
         pkill -x hysteria 2>/dev/null && sleep 1 || true

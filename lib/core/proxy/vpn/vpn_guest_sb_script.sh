@@ -264,7 +264,9 @@ if out=$(/usr/local/bin/sing-box check -c sb.json.new 2>&1); then
   fi
   if [ "$n" -gt 0 ] && [ "$restart" = 1 ]; then
     case "$init" in
-      systemd) systemctl restart vpsforge-singbox || failed=1 ;;
+      systemd)
+        systemctl reset-failed vpsforge-singbox >/dev/null 2>&1 || true   # see apply.sh
+        systemctl restart vpsforge-singbox || failed=1 ;;
       openrc) rc-service vpsforge-singbox restart 9>&- >/dev/null 2>&1 || rc-service vpsforge-singbox start 9>&- >/dev/null 2>&1 || failed=1 ;;
       nohup)
         pkill -x sing-box 2>/dev/null && sleep 1

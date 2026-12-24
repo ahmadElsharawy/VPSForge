@@ -15,7 +15,10 @@ _vpn_programs_swap() {
         cp -p "$P" "$P.vpsforge-tmp"
         mv -f "$P.vpsforge-tmp" "$P.vpsforge-old"
       fi
-      rm -f "$D/applied.sig"   # an update cut short here is finished by the next one
+      # an update cut short here is finished by the next one; and what runs is the old file, so apply.sh must restart it even
+      # when these notes already name the new version
+      rm -f "$D/applied.sig"
+      case "$P" in xray) rm -f "$D/xray.sig" ;; hysteria) rm -f "$D/hy.sig" ;; sing-box) rm -f "$D/sb.loaded" ;; esac
       mv -f "$NEW/$P" "$P"' </dev/null; then
       echo "  VPN programs: a new $p is in place inside $vps."
     else

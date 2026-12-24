@@ -51,6 +51,8 @@ EOT
     reset 1.0.0; MARK=dead; upd; VPN_PROGS=""; upd; echo "cut:[$VPN_PROGS] $(wc -l < "$d/log" | tr -d ' ')"
     _vpn_programs_settle v "$VPN_PROGS" >/dev/null; echo "cutback:$? $(ver) $(rest)"
     reset 1.0.0; MARK=dead; upd; VPN_XRAY_VERSION=v99.0.0; upd; _vpn_programs_settle v "$VPN_PROGS" >/dev/null; echo "cutnew:$? $(ver)"; VPN_XRAY_VERSION=$real
+    reset 1.0.0; echo s > "$d/v/etc/xray.sig"; echo s > "$d/v/etc/hy.sig"; upd; echo "notes:$(ls "$d/v/etc" | grep -c 'xray.sig') $(ls "$d/v/etc" | grep -c 'hy.sig')"
+    echo s > "$d/v/etc/xray.sig"; _vpn_programs_settle v "$VPN_PROGS" no >/dev/null; echo "notesback:$(ls "$d/v/etc" | grep -c 'xray.sig')"
     reset; rm -f "$d/v/bin/sing-box"; upd; echo "missing:[$VPN_PROGS] $(wc -l < "$d/log" | tr -d ' ')"
   )
   t "programs: the right versions are left alone, nothing is downloaded" "same:[] 0 sig" "$(grep '^same:' <<< "$out")"
@@ -64,6 +66,8 @@ EOT
   t "programs: an update cut short after the swap is settled by the next one" "cut:[ xray:1] 1" "$(grep '^cut:' <<< "$out")"
   t "programs: and goes back when the new one does not run" "cutback:1 1.0.0 0" "$(grep '^cutback:' <<< "$out")"
   t "programs: a later version after a cut one goes back to the last that worked" "cutnew:1 1.0.0" "$(grep '^cutnew:' <<< "$out")"
+  t "programs: a replaced program is always restarted, only that one" "notes:0 1" "$(grep '^notes:' <<< "$out")"
+  t "programs: and one that went back too" "notesback:0" "$(grep '^notesback:' <<< "$out")"
   t "programs: every download has a time limit and a checksum from the code" "4 4" "$(for f in xray hy sb awg; do declare -f _vpn_install_$f; done | grep -c 'connect-timeout 15 --max-time 300') $(for f in xray hy sb awg; do declare -f _vpn_install_$f; done | grep -c 'env SUMS=')"
   # the 5-minute check stands aside while an update writes and applies the new files, but "collect" still counts
   mkdir -p "$d/c"; vpn_guest_check_script | sed -e "s#/etc/vpsforge-vpn#$d/c#g" -e "s#/usr/local/bin/hysteria#$d/v/bin/hysteria#g" > "$d/c/check.sh"

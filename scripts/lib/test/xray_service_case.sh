@@ -16,7 +16,8 @@ xray_service_case() {
   cat > "$d/bin/systemctl" <<'EOT'
 #!/bin/sh
 case "$*" in
-  "restart vpsforge-vpn") echo r >> "$XD/restarts" ;;
+  "reset-failed vpsforge-vpn") rm -f "$XD/limit" ;;
+  "restart vpsforge-vpn") [ ! -f "$XD/limit" ] || exit 1; echo r >> "$XD/restarts" ;;
   "is-active --quiet vpsforge-vpn") [ ! -f "$XD/bad" ] || grep -q "^# old" "$XD/systemd/vpsforge-vpn.service" ;;
 esac
 EOT
@@ -29,5 +30,7 @@ EOT
   t "xray service: an older file is replaced" "3 1" "$(xrun) $(grep -c '^ExecStart=/usr/local/bin/xray run' "$f")"
   echo "# old" > "$f"; rm -f "$d/xray.sig"; : > "$d/bad"
   t "xray service: it does not start with the new file: back to the old one, no retry loop" "5 # old 5" "$(xrun) $(cat "$f") $(xrun)"
+  rm -f "$d/bad" "$d/xray.sig"; : > "$d/limit"
+  t "xray service: systemd refused more starts after a crash loop: the good one still starts" "6" "$(xrun)"
   unset -f xrun; rm -rf "$d"
 }
