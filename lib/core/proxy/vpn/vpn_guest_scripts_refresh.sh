@@ -17,7 +17,6 @@ vpn_guest_scripts_refresh() {
     [ -n "$vps" ] && is_vps_running "$vps" || continue
     # what takes time (downloads, packages) comes first, while everything still runs as it was
     _vpn_programs_fetch "$vps" </dev/null
-    _vpn_ensure_ethtool "$vps"   # wg_apply.sh and awg_apply.sh need it; a VPN made before does not have it
     vpn_guest_dns "$vps" </dev/null   # a VPN made before the DNS cache gets it, one with older settings the new ones
     # from here to the end the 5-minute check stands aside (check.sh): it would apply half of the new files by itself
     incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c ': > "$D/updating"' </dev/null

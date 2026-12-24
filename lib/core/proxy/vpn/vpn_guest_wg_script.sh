@@ -74,14 +74,16 @@ ip link set wg0 mtu 1340   # the same MTU as the client configs
 up_rc=1
 for _try in 1 2 3 4 5 6 7 8 9 10; do ip link set wg0 up 2>/dev/null && { up_rc=0; break; }; sleep 1; done
 [ "$up_rc" = 0 ] || echo "WARNING: wg0 could not come up (is UDP ${WG_PORT} used by another program?)." >&2
-# an fq queue on the tunnel (set here so a reboot keeps it; this is the VPS's own wg0, the server is not touched)
-if command -v tc >/dev/null 2>&1; then tc qdisc replace dev wg0 root fq >/dev/null 2>&1 || echo "WARNING: no fq queue on wg0." >&2; fi
+# no fq queue on the tunnel and no UDP GRO forwarding on the network card: measured on 2026-12-24 (Marseille, off and on in
+# turns), no gain, AmneziaWG uploads slower. A VPS where an unreleased version set them goes back.
+if command -v tc >/dev/null 2>&1 && tc qdisc show dev wg0 2>/dev/null | grep -q '^qdisc fq '; then tc qdisc del dev wg0 root >/dev/null 2>&1 || true; fi
 # 4) forwarding and NAT for the tunnel; private networks are refused (the same list as the Hysteria2 ACL)
 sysctl -q -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
 out=$(ip -4 route show default | awk '{ print $5; exit }')
 [ -n "$out" ] || { echo "WARNING: no default route for WireGuard NAT." >&2; exit 1; }
-# UDP GRO for forwarded packets on the VPS's own network card (also lost at a reboot when set by hand)
-if command -v ethtool >/dev/null 2>&1; then ethtool -K "$out" rx-udp-gro-forwarding on >/dev/null 2>&1 || echo "WARNING: $out refused rx-udp-gro-forwarding." >&2; fi
+if command -v ethtool >/dev/null 2>&1 && ethtool -k "$out" 2>/dev/null | grep -q '^rx-udp-gro-forwarding: on'; then
+  ethtool -K "$out" rx-udp-gro-forwarding off >/dev/null 2>&1 || true
+fi
 iptables -t nat -C POSTROUTING -s 10.66.66.0/24 -o "$out" -j MASQUERADE 2>/dev/null \
   || iptables -t nat -A POSTROUTING -s 10.66.66.0/24 -o "$out" -j MASQUERADE
 for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do

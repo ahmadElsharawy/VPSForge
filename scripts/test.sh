@@ -585,7 +585,6 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   vpn_all_vps() { printf 'a|x\nb|x\n'; }
   is_vps_running() { return 0; }
   vpn_sub_refresh() { return 0; }
-  _vpn_ensure_ethtool() { return 0; }   # never a real package manager in a test
   vpn_guest_dns() { return 0; }
   # a program was replaced in b, and does not run after the first apply: the settings are applied again with the old one
   _vpn_programs_fetch() { VPN_NEW=""; }
