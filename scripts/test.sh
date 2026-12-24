@@ -583,5 +583,33 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
 )
 t "update applies new VPN settings once to every VPN, and again only after a failure" "2 2 4 new 9" "$(cat "$RG/result")"
 rm -rf "$RG"
+# support tunnels come back by themselves after a silent drop: 45 s server timeout, watchdog, and Dropbear clients that exit
+watch=$(tunnel_watch_script)
+t "tunnel watchdog parses with sh" "ok" "$(printf '%s\n' "$watch" | sh -n && echo ok)"
+t "tunnel ssh rules drop a silent connection after 45 s" 1 "$(grep -c 'ClientAliveInterval 15\\nClientAliveCountMax 3' "$LIB_DIR/core/proxy/tunnel/enable_vps_tunnel_access.sh")"
+WD=$(mktemp -d); mkdir -p "$WD/etc" "$WD/proc/net" "$WD/proc/55"; : > "$WD/etc/8080.serve"
+printf 'Uid:\t4242\t4242\t4242\t4242\n' > "$WD/proc/55/status"
+printf '%s\n' "$watch" | sed "s|/proc/|$WD/proc/|g; s|^D=.*|D=$WD/etc|" > "$WD/watch.sh"
+# two looks of the watchdog over a fake /proc: prints what it cut
+wd_run() { printf '%s\n' 'id() { echo 4242; }' 'kill() { echo "cut $1"; }' 'n=0; sleep() { n=$((n+1)); [ "$n" -lt 2 ] || exit 0; }' | cat - "$WD/watch.sh" | sh; }
+: > "$WD/proc/net/tcp"
+t "tunnel watchdog cuts a login that stays connected with its port closed" "cut 55" "$(wd_run)"
+echo '   0: 00000000:1F90 00000000:0000 0A 00000000:00000000' > "$WD/proc/net/tcp"
+t "tunnel watchdog leaves a working tunnel alone" "" "$(wd_run)"
+unset -f wd_run; rm -rf "$WD"; unset watch
+tk=$(mktemp); echo KEY > "$tk"; lin=$(tunnel_access_linux_script vftun5789 1.2.3.4 9001 5789 3000 "$tk"); rm -f "$tk"
+t "linux script: dbclient exits when the port is refused (procd and loop)" 2 "$(grep -c -F -- '-i "$DBKEY" $DBOPT -R' <<< "$lin")"
+t "linux script: the same under systemd" 1 "$(grep -c -F -- '-i \"$DBKEY\" $DBOPT -R' <<< "$lin")"
+t "linux script: the same under launchd" 1 "$(grep -c -x -F '    $DBPLIST' <<< "$lin")"
+unset lin
+RT=$(mktemp)
+(
+  tunnel_all_records() { printf 'a|1|2|3||active\na|4|5|6||stopped\nb|1|2|3||active\n'; }
+  is_vps_running() { [ "$1" = a ]; }
+  enable_vps_tunnel_access() { echo "$1" >> "$RT"; }
+  tunnel_guest_refresh
+)
+t "update refreshes tunnels once per running VPS" "a" "$(cat "$RT")"
+rm -f "$RT"
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]
