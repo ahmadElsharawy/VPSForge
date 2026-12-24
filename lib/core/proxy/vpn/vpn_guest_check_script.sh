@@ -9,6 +9,9 @@ vpn_guest_check_script() {
 #!/bin/sh
 D=/etc/vpsforge-vpn
 cd "$D" || exit 0
+# An update is replacing the scripts and programs (vpn_guest_scripts_refresh) and applies them itself: the next check does
+# the rest. One that was cut short stops counting after 15 minutes.
+if [ "${1:-}" != collect ] && [ -n "$(find updating -mmin -15 2>/dev/null)" ]; then exit 0; fi
 # Self-heal (every 5 minutes, from the host cron): a WireGuard / AmneziaWG interface that is gone or DOWN (a failed apply, e.g. its UDP
 # port still busy; the host reloading the module) is brought back by its own apply script. Not for "collect", which apply.sh itself calls.
 if [ "${1:-}" != collect ]; then

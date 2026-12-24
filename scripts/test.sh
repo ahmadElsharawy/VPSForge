@@ -588,7 +588,8 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   _vpn_ensure_ethtool() { return 0; }   # never a real package manager in a test
   vpn_guest_dns() { return 0; }
   # a program was replaced in b, and does not run after the first apply: the settings are applied again with the old one
-  _vpn_programs_update() { VPN_PROGS=""; [ ! -f "$RG/prog" ] || [ "$1" != b ] || { VPN_PROGS=" xray:1"; rm -f "$RG/prog" "$RG/b/applied.sig"; }; }
+  _vpn_programs_fetch() { VPN_NEW=""; }
+  _vpn_programs_swap() { VPN_PROGS=""; [ ! -f "$RG/prog" ] || [ "$1" != b ] || { VPN_PROGS=" xray:1"; rm -f "$RG/prog" "$RG/b/applied.sig"; }; }
   _vpn_programs_settle() { echo "$1 $3" >> "$RG/settled"; return 1; }
   _vpn_guest_run_script() { echo "$1" >> "$RG/applied"; [ ! -f "$RG/fail" ]; }
   incus() { local v="$2" kv=(); shift 2; while [ "$1" != "--" ]; do case "$1" in --env) kv+=("$2"); shift ;; esac; shift; done; shift

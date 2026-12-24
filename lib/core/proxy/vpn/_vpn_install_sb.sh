@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install sing-box (official release, pinned version, sha256 checked) inside a VPS. Does nothing when
-# the right version is already there. DIR: where it goes (/usr/local/bin; _vpn_programs_update tries it elsewhere first).
+# the right version is already there. DIR: where it goes (/usr/local/bin; _vpn_programs_fetch tries it elsewhere first).
 #   _vpn_install_sb <vps> [dir]
 _vpn_install_sb() {
   local vps="${1:?vps}"
@@ -17,7 +17,7 @@ _vpn_install_sb() {
     mkdir -p "$BIN"
     t=$(mktemp -d)
     f="sing-box-$v-linux-$a"
-    curl -4 -fsSL --retry 3 -o "$t/s.tgz" "https://github.com/SagerNet/sing-box/releases/download/$VER/$f.tar.gz"
+    curl -4 -fsSL --connect-timeout 15 --max-time 300 --retry 2 -o "$t/s.tgz" "https://github.com/SagerNet/sing-box/releases/download/$VER/$f.tar.gz"
     want=$(printf "%s\n" $SUMS | awk -F= -v k="$a" "\$1 == k { print \$2 }")
     have=$(sha256sum "$t/s.tgz" | cut -d" " -f1)
     [ -n "$want" ] && [ "$want" = "$have" ] || { echo "ERROR: sing-box download is damaged (sha256 mismatch)."; rm -rf "$t"; exit 1; }

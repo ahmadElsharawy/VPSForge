@@ -13,6 +13,9 @@ set -e
 D=/etc/vpsforge-vpn
 cd "$D"
 umask 077
+# One run at a time: the check and a change from the host write the same files. What it starts must not keep the lock (8>&-).
+exec 8>apply.lock
+if command -v flock >/dev/null 2>&1; then flock -w 120 8 || true; fi
 # The settings come from the server (vpn_guest_apply). They are saved here, so a run started from
 # inside the VPS (check.sh switching a device off) builds exactly the same configs.
 if [ -n "${PORT:-}" ] && [ -n "${TLS_PORT:-}" ] && [ -n "${HY_PORT:-}" ] && [ -n "${HY_MASQ:-}" ]; then
@@ -180,7 +183,7 @@ if [ -n "$xray_file" ]; then
         systemctl restart vpsforge-vpn || xray_ok=0 ;;
       *)
         chmod 755 "$xray_file"; rc-update add vpsforge-vpn default >/dev/null 2>&1 || true
-        rc-service vpsforge-vpn restart >/dev/null 2>&1 || rc-service vpsforge-vpn start || xray_ok=0 ;;
+        rc-service vpsforge-vpn restart 8>&- >/dev/null 2>&1 || rc-service vpsforge-vpn start 8>&- || xray_ok=0 ;;
     esac
     if [ "$unit" = "$xray_old" ] || [ -z "$xray_old" ]; then [ "$xray_ok" = 1 ] || exit 1; break; fi
     sleep 2
@@ -193,7 +196,7 @@ if [ -n "$xray_file" ]; then
   done
 else
   pkill -x xray 2>/dev/null || true
-  nohup "$XRAY" run -c "$D/config.json" >/dev/null 2>&1 &
+  nohup "$XRAY" run -c "$D/config.json" >/dev/null 2>&1 8>&- &
 fi
 # remember what Xray runs with, so the next change can use the hot path
 echo "$sig" > xray.sig
@@ -202,15 +205,15 @@ fi
 # WireGuard: its own interface and service, run before Hysteria2 (which may exit early below).
 # Only for a VPN that has a WireGuard port; a problem here never stops Xray or Hysteria2.
 if [ -n "${WG_PORT:-}" ] && [ -f wg_apply.sh ]; then
-  sh wg_apply.sh || echo "WARNING: WireGuard did not start (Xray is running)." >&2
+  sh wg_apply.sh 8>&- || echo "WARNING: WireGuard did not start (Xray is running)." >&2
 fi
 # AmneziaWG: userspace awg0 interface and service; a problem here never stops Xray, WireGuard or Hysteria2.
 if [ -n "${AWG_PORT:-}" ] && [ -f awg_apply.sh ]; then
-  sh awg_apply.sh || echo "WARNING: AmneziaWG did not start (Xray is running)." >&2
+  sh awg_apply.sh 8>&- || echo "WARNING: AmneziaWG did not start (Xray is running)." >&2
 fi
 # sing-box (Reality and TLS+Vision for routers): its own service; a problem here never stops the other protocols.
 if { [ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ]; } && [ -f sb_apply.sh ]; then
-  sh sb_apply.sh || echo "WARNING: sing-box did not start (Xray is running)." >&2
+  sh sb_apply.sh 8>&- || echo "WARNING: sing-box did not start (Xray is running)." >&2
 fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.
 if [ -z "$hy_users" ]; then
@@ -360,10 +363,10 @@ if [ "$hy_ok" = 1 ]; then
   if [ "$hy_need_restart" = 1 ]; then
     case "$hy_mode" in
       systemd) systemctl restart vpsforge-hy2 || hy_ok=0 ;;
-      openrc) rc-service vpsforge-hy2 restart >/dev/null 2>&1 || rc-service vpsforge-hy2 start >/dev/null 2>&1 || hy_ok=0 ;;
+      openrc) rc-service vpsforge-hy2 restart 8>&- >/dev/null 2>&1 || rc-service vpsforge-hy2 start 8>&- >/dev/null 2>&1 || hy_ok=0 ;;
       nohup)
         pkill -x hysteria 2>/dev/null && sleep 1 || true
-        GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup "$HY" server -c "$D/hy.yaml" >/dev/null 2>&1 &
+        GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off nohup "$HY" server -c "$D/hy.yaml" >/dev/null 2>&1 8>&- &
         ;;
     esac
   fi

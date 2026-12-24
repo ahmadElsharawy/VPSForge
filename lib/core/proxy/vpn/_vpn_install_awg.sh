@@ -14,7 +14,7 @@ _vpn_install_awg() {
     command -v curl >/dev/null 2>&1 || { echo "ERROR: curl is missing in the VPS."; exit 1; }
     t=$(mktemp -d)
     for f in amneziawg-go awg; do
-      curl -4 -fsSL --retry 3 -o "$t/$f" "$URL/$f-linux-$a"
+      curl -4 -fsSL --connect-timeout 15 --max-time 300 --retry 2 -o "$t/$f" "$URL/$f-linux-$a"
       want=$(printf "%s\n" $SUMS | awk -F= -v k="$f-linux-$a" "\$1 == k { print \$2 }")
       have=$(sha256sum "$t/$f" | cut -d" " -f1)
       [ -n "$want" ] && [ "$want" = "$have" ] || { echo "ERROR: $f download is damaged (sha256 mismatch)."; rm -rf "$t"; exit 1; }
