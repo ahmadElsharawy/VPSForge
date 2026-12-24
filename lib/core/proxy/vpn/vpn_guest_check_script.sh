@@ -18,8 +18,9 @@ if [ "${1:-}" != collect ]; then
     ip -o link show "${_p}0" 2>/dev/null | grep -q '[<,]UP[,>]' && continue
     if sh "$D/${_p}_apply.sh" >/dev/null 2>&1; then echo "HEAL ${_p}0 was down, applied again"; else echo "HEAL ${_p}0 is down and applying it again failed"; fi
   done
-  # Retry Hysteria2 if an earlier kick/restart failed (apply.sh removes hy.sig on failure)
-  if [ -s "$D/hy_users.txt" ] && [ ! -f "$D/hy.sig" ] && [ -x /usr/local/bin/hysteria ] && [ -f "$D/apply.sh" ]; then
+  # Retry Hysteria2 if an earlier kick/restart failed (apply.sh removes hy.sig on failure). An apply.sh from before hy.sig (an update that
+  # could not replace it) never writes it and restarts Hysteria2 on every run: it would cut its users every 5 minutes, so it is left alone.
+  if [ -s "$D/hy_users.txt" ] && [ ! -f "$D/hy.sig" ] && [ -x /usr/local/bin/hysteria ] && grep -qs 'hy\.sig' "$D/apply.sh"; then
     # apply.sh ends well even when only Hysteria2 failed (Xray runs): hy.sig tells
     sh "$D/apply.sh" >/dev/null 2>&1 || true
     if [ -f "$D/hy.sig" ]; then echo "HEAL hy2 was unapplied, applied again"; else echo "HEAL hy2 apply failed again"; fi

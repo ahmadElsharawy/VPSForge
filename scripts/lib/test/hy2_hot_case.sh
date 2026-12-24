@@ -210,5 +210,11 @@ EOF_CU
   t "hy2 self-heal: a failure is not called applied" "1 0" \
     "$(grep -c '^HEAL hy2 apply failed again' <<< "$out") $(grep -c 'applied again$' <<< "$out")"
 
+  # an apply.sh from before hy.sig restarts Hysteria2 on every run and never writes hy.sig: the check must not call it
+  rm -f "$d/hy.sig" "$d/restart.fail"
+  printf '#!/bin/sh\necho ran >> "%s/old.ran"\n' "$d" > "$d/apply.sh"
+  out=$(PATH="$d/bin:$PATH" HY_TEST_DIR="$d" sh "$d/check.sh" 2>&1)
+  t "hy2 self-heal: an old apply.sh is left alone" "no 0" "$([ -f "$d/old.ran" ] && echo yes || echo no) $(grep -c 'HEAL hy2' <<< "$out")"
+
   rm -rf "$d"
 }

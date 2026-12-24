@@ -9,7 +9,7 @@ _vpn_warn_sni_chacha20() {
   case "$rc" in
     0) return 0 ;;
     1)
-      echo "WARNING: $site negotiated ${cipher:-another cipher} instead of ChaCha20 when offered first; routers without hardware AES may be slower or mismatch this SNI."
+      echo "WARNING: $site negotiated ${cipher:-another cipher} instead of ChaCha20 when offered first; routers without hardware AES are slower with it."
       ;;
     *)
       echo "WARNING: could not verify whether $site negotiates ChaCha20 when offered first."
