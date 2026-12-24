@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the real _apply_host_net_sysctl with a fake `sysctl` (some values too low, one already big enough, one bigger, one missing)
-# and a temp directory instead of /etc/sysctl.d. Prints the file it wrote, then "---orig" and what it saved for uninstall.
+# and a temp directory instead of /etc/sysctl.d. NET_TUNING_BIG=1: buffers and queue already set by hand. Prints the file it wrote, then "---orig" and what it saved for uninstall.
 net_tuning_case() {
   local d
   d=$(mktemp -d)
@@ -9,6 +9,14 @@ net_tuning_case() {
     modprobe() { :; }
     sysctl() {
       [ "$1" = "-n" ] || return 0
+      if [ "${NET_TUNING_BIG:-0}" = 1 ]; then
+        case "$2" in
+          net.core.rmem_max|net.core.wmem_max) echo 33554432; return 0 ;;
+          net.ipv4.tcp_rmem) printf '4096\t131072\t16777216\n'; return 0 ;;
+          net.ipv4.tcp_wmem) printf '4096\t16384\t16777216\n'; return 0 ;;
+          net.core.default_qdisc) echo fq; return 0 ;;
+        esac
+      fi
       case "$2" in
         net.ipv4.tcp_fastopen) echo 1 ;;
         net.ipv4.tcp_mtu_probing) echo 0 ;;
