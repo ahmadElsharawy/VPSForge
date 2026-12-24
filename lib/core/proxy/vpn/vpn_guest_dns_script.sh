@@ -14,7 +14,8 @@ mkdir -p /etc/dnsmasq.d
 new=$(printf '%s\n' "listen-address=127.0.0.1" "bind-interfaces" "no-resolv" ${GW:+"server=$GW"} "server=8.8.8.8" \
   "server=1.1.1.1" "server=9.9.9.9" "all-servers" "cache-size=10000" "use-stale-cache=86400")
 changed=0
-[ "$(cat "$CONF" 2>/dev/null)" = "$new" ] || { printf '%s\n' "$new" > "$CONF"; changed=1; }
+old=$(cat "$CONF" 2>/dev/null || true)
+[ "$old" = "$new" ] || { printf '%s\n' "$new" > "$CONF"; changed=1; }
 if ! command -v dnsmasq >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dnsmasq >/dev/null 2>&1 \
@@ -30,10 +31,10 @@ fi
   || echo 'conf-dir=/etc/dnsmasq.d/,*.conf' >> /etc/dnsmasq.conf
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   systemctl enable dnsmasq >/dev/null 2>&1 || true
-  if [ "$changed" = 1 ] || ! systemctl is-active --quiet dnsmasq; then systemctl restart dnsmasq; fi
+  if [ "$changed" = 1 ] || ! systemctl is-active --quiet dnsmasq; then systemctl restart dnsmasq || true; fi
 else
   rc-update add dnsmasq default >/dev/null 2>&1 || true
-  rc-service dnsmasq restart >/dev/null 2>&1
+  if [ "$changed" = 1 ] || ! rc-service dnsmasq status >/dev/null 2>&1; then rc-service dnsmasq restart >/dev/null 2>&1 || true; fi
 fi
 if ! python3 - <<'PY'
 import socket, sys
@@ -49,6 +50,10 @@ sys.exit(1)
 PY
 then
   echo "the DNS cache does not answer; resolv.conf is left as it was" >&2
+  if [ -n "$old" ] && [ "$old" != "$new" ]; then   # it worked with the settings from before: back to them
+    printf '%s\n' "$old" > "$CONF"
+    systemctl restart dnsmasq 2>/dev/null || rc-service dnsmasq restart >/dev/null 2>&1 || true
+  fi
   exit 1
 fi
 want=$(printf 'nameserver 127.0.0.1\nnameserver 8.8.8.8\noptions timeout:1\n')

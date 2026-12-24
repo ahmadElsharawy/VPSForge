@@ -128,7 +128,17 @@ while IFS='|' read -r name id mode f4 f5 limit expires state; do
   echo "vless-in $name $id flow" >> clients.new
   echo "vless-tls-in $name $id noflow" >> clients.new
 done < devices.txt
-sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk"
+# Xray's service. It is part of what Xray runs with, like its version: a new one of either restarts Xray once.
+xray_file="" xray_unit=""
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  xray_file=/etc/systemd/system/vpsforge-vpn.service
+  xray_unit=$(printf '%s\n' "[Unit]" "Description=VPSForge VPN (Xray)" "After=network-online.target" "[Service]" \
+    "ExecStart=/usr/local/bin/xray run -c $D/config.json" "Restart=on-failure" "LimitNOFILE=1048576" "[Install]" "WantedBy=multi-user.target")
+elif command -v rc-service >/dev/null 2>&1; then
+  xray_file=/etc/init.d/vpsforge-vpn
+  xray_unit=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/xray" "command_args=\"run -c $D/config.json\"" "supervisor=supervise-daemon")
+fi
+sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk|$("$XRAY" version 2>/dev/null | head -n 1)|$xray_unit"
 xray_up=0
 for c in /proc/[0-9]*/comm; do
   read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && xray_up=1 && break
@@ -158,35 +168,29 @@ fi
 if [ "$hot_ok" = 1 ]; then cp -f clients.new clients.prev; fi
 if [ "$hot_ok" != 1 ]; then
 # Xray service (VLESS+Reality and VLESS+TLS)
-if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-  if [ ! -f /etc/systemd/system/vpsforge-vpn.service ]; then
-    {
-      echo "[Unit]"
-      echo "Description=VPSForge VPN (Xray)"
-      echo "After=network-online.target"
-      echo "[Service]"
-      echo "ExecStart=/usr/local/bin/xray run -c $D/config.json"
-      echo "Restart=on-failure"
-      echo "LimitNOFILE=1048576"
-      echo "[Install]"
-      echo "WantedBy=multi-user.target"
-    } > /etc/systemd/system/vpsforge-vpn.service
-    systemctl daemon-reload
-    systemctl enable vpsforge-vpn >/dev/null 2>&1
-  fi
-  systemctl restart vpsforge-vpn
-elif command -v rc-service >/dev/null 2>&1; then
-  if [ ! -f /etc/init.d/vpsforge-vpn ]; then
-    {
-      echo "#!/sbin/openrc-run"
-      echo "command=/usr/local/bin/xray"
-      echo "command_args=\"run -c $D/config.json\""
-      echo "supervisor=supervise-daemon"
-    } > /etc/init.d/vpsforge-vpn
-    chmod 755 /etc/init.d/vpsforge-vpn
-    rc-update add vpsforge-vpn default >/dev/null 2>&1 || true
-  fi
-  rc-service vpsforge-vpn restart >/dev/null 2>&1 || rc-service vpsforge-vpn start
+if [ -n "$xray_file" ]; then
+  xray_old=$(cat "$xray_file" 2>/dev/null || true)
+  # a new service file that does not start goes back to the one from before (the second turn)
+  for unit in "$xray_unit" "$xray_old"; do
+    [ "$(cat "$xray_file" 2>/dev/null)" = "$unit" ] || ( umask 022; printf '%s\n' "$unit" > "$xray_file" )
+    xray_ok=1
+    case "$xray_file" in
+      *.service)
+        systemctl daemon-reload; systemctl enable vpsforge-vpn >/dev/null 2>&1 || true
+        systemctl restart vpsforge-vpn || xray_ok=0 ;;
+      *)
+        chmod 755 "$xray_file"; rc-update add vpsforge-vpn default >/dev/null 2>&1 || true
+        rc-service vpsforge-vpn restart >/dev/null 2>&1 || rc-service vpsforge-vpn start || xray_ok=0 ;;
+    esac
+    if [ "$unit" = "$xray_old" ] || [ -z "$xray_old" ]; then [ "$xray_ok" = 1 ] || exit 1; break; fi
+    sleep 2
+    case "$xray_file" in
+      *.service) systemctl is-active --quiet vpsforge-vpn || xray_ok=0 ;;
+      *) rc-service vpsforge-vpn status >/dev/null 2>&1 || xray_ok=0 ;;
+    esac
+    [ "$xray_ok" = 0 ] || break
+    echo "WARNING: Xray does not start with the new service file; back to the old one." >&2
+  done
 else
   pkill -x xray 2>/dev/null || true
   nohup "$XRAY" run -c "$D/config.json" >/dev/null 2>&1 &

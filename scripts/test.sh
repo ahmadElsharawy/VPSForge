@@ -571,6 +571,8 @@ t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(pr
 t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
 hy2_hot_case
+xray_service_case
+programs_case
 sb_hot_case
 sni_chacha20_case
 tunnel_tuning_case
@@ -584,6 +586,10 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   is_vps_running() { return 0; }
   vpn_sub_refresh() { return 0; }
   _vpn_ensure_ethtool() { return 0; }   # never a real package manager in a test
+  vpn_guest_dns() { return 0; }
+  # a program was replaced in b, and does not run after the first apply: the settings are applied again with the old one
+  _vpn_programs_update() { VPN_PROGS=""; [ ! -f "$RG/prog" ] || [ "$1" != b ] || { VPN_PROGS=" xray:1"; rm -f "$RG/prog" "$RG/b/applied.sig"; }; }
+  _vpn_programs_settle() { echo "$1 $3" >> "$RG/settled"; return 1; }
   _vpn_guest_run_script() { echo "$1" >> "$RG/applied"; [ ! -f "$RG/fail" ]; }
   incus() { local v="$2" kv=(); shift 2; while [ "$1" != "--" ]; do case "$1" in --env) kv+=("$2"); shift ;; esac; shift; done; shift
     [ "$1" = grep ] && return 0; env "${kv[@]}" D="$RG/$v" "$@"; }
@@ -591,9 +597,11 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   vpn_guest_scripts_refresh >/dev/null; n2=$(wc -l < "$RG/applied")
   rm -f "$RG/b/applied.sig"; : > "$RG/fail"; vpn_guest_scripts_refresh >/dev/null 2>&1; rm -f "$RG/fail"
   vpn_guest_scripts_refresh >/dev/null; n3=$(wc -l < "$RG/applied")
+  : > "$RG/prog"; vpn_guest_scripts_refresh >/dev/null; echo "$(($(wc -l < "$RG/applied") - n3)) $(cat "$RG/settled")" > "$RG/result2"
   echo "$((n1)) $((n2)) $((n3)) $(vpn_guest_apply_script | cmp -s - "$RG/b/apply.sh" && echo new) $(ls "$RG/a"/*.sh | wc -l | tr -d ' ')" > "$RG/result"
 )
 t "update applies new VPN settings once to every VPN, and again only after a failure" "2 2 4 new 9" "$(cat "$RG/result")"
+t "update: a new program that does not run: put back and the settings applied again" "2 b yes" "$(cat "$RG/result2")"
 rm -rf "$RG"
 # support tunnels come back by themselves after a silent drop: 45 s server timeout, watchdog, and Dropbear clients that exit
 watch=$(tunnel_watch_script)

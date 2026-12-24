@@ -1,10 +1,10 @@
 #!/bin/bash
 # Bring every script inside every VPN VPS up to the current version after an update, and apply the new settings once: a VPS
 # made before keeps its old copies for ever otherwise, so a fix in the VPN's configuration never reaches it. Runs from the
-# host setup. Only a script that differs is rewritten. The services are restarted (vpn_guest_apply) only when a script that
+# host setup. The programs follow the same way (_vpn_programs_update). Only a script that differs is rewritten. The services are restarted (vpn_guest_apply) only when a script that
 # builds their configuration differs from the one last applied, so a failed apply is tried again the next time.
 vpn_guest_scripts_refresh() {
-  local vps name new
+  local vps name new applied
   vpn_all_vps | while IFS='|' read -r vps _; do
     [ -n "$vps" ] && is_vps_running "$vps" || continue
     for name in check wg_apply wg_collect awg_apply awg_collect sb_apply sb_collect hy_collect apply; do
@@ -25,11 +25,17 @@ vpn_guest_scripts_refresh() {
         || echo "  VPN scripts: could not update $name.sh inside $vps."
     done
     _vpn_ensure_ethtool "$vps"   # wg_apply.sh and awg_apply.sh need it; a VPN made before does not have it
-    # a VPN made before the DNS cache gets it now (nothing happens when it is already in place)
-    incus exec "$vps" -- grep -qs "^nameserver 127.0.0.1" /etc/resolv.conf </dev/null || vpn_guest_dns "$vps" </dev/null
+    vpn_guest_dns "$vps" </dev/null   # a VPN made before the DNS cache gets it, one with older settings the new ones
+    _vpn_programs_update "$vps" </dev/null
     incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c '[ "$(cd "$D" && cat apply.sh wg_apply.sh awg_apply.sh sb_apply.sh 2>/dev/null | sha256sum)" = "$(cat "$D/applied.sig" 2>/dev/null)" ]' </dev/null && continue
     echo "  VPN scripts: applying the new settings inside $vps (the VPN restarts once)."
-    vpn_guest_apply "$vps" </dev/null >/dev/null || echo "  VPN scripts: the new settings could not be applied inside $vps; it is tried again next time."
+    applied=yes
+    vpn_guest_apply "$vps" </dev/null >/dev/null || applied=no
+    if [ -n "$VPN_PROGS" ] && ! _vpn_programs_settle "$vps" "$VPN_PROGS" "$applied" </dev/null; then
+      applied=yes
+      vpn_guest_apply "$vps" </dev/null >/dev/null || applied=no
+    fi
+    [ "$applied" = yes ] || echo "  VPN scripts: the new settings could not be applied inside $vps; it is tried again next time."
   done
   return 0
 }
