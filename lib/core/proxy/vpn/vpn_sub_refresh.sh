@@ -24,7 +24,7 @@ vpn_sub_refresh() {
     tok=$(vpn_sub_token "$vps" "$name") || continue
     label=$(_vpn_label_from "$vps" "$used" "$limit" "$expires")
     total=0
-    [ "${limit:-0}" -gt 0 ] && total=$((limit * 1073741824))
+    [ "${limit:-0}" -gt 0 ] && total=$((10#$limit * 1073741824))   # a limit saved as "08" by an older version is 8
     tmp="$dir/subs/.$tok.new"
     {
       echo "upload=0; download=${used:-0}; total=${total}; expire=${expires:-0}"

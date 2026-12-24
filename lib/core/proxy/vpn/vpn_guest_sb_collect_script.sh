@@ -10,6 +10,11 @@ PATH="/usr/local/bin:$PATH"
 D=/etc/vpsforge-vpn
 cd "$D" || exit 0
 [ -s sb_marks.txt ] || exit 0
+# the same lock as check.sh (which holds it when it runs this): one writer of usage.txt at a time
+if [ -z "${VPN_USAGE_LOCKED:-}" ]; then
+  exec 7>usage.lock
+  if command -v flock >/dev/null 2>&1; then flock -w 60 7 || true; fi
+fi
 touch usage.txt
 now=$(date +%s)
 # bytes of every rule in order, IPv4 then IPv6 (-Z zeroes what was read)

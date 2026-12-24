@@ -578,6 +578,14 @@ sni_chacha20_case
 tunnel_tuning_case
 support_tunnels_case
 reboot_check_case
+vpn_copy_case
+xray_cut_case
+blocked_ips_case
+guest_tuning_case
+leading_zero_case
+usage_race_case
+sub_steady_case
+tls_cert_case
 # an update reaches VPNs made before it: every guest script is rewritten and the settings applied once per change
 RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old > "$RG/b/apply.sh"
 (

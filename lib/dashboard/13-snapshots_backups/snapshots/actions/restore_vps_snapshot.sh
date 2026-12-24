@@ -27,10 +27,13 @@ restore_vps_snapshot() {
   if incus snapshot restore "$name" "$snap_name"; then
     echo "Snapshot '$snap_name' restored successfully."
     _restore_snapshot_keep_address "$name" "$cur_ip" "$cur_port"
+    vpn_sub_devices_detach "$name"   # the snapshot's devices may point to a folder that is gone; with them it would not start
     _restore_snapshot_post_config "$name" "$kept_tunnels"
     if [ "$was_running" = true ]; then
       echo "Restarting container $name..."
       incus start "$name" 2>/dev/null || true
+      # its subscription links are served again now, not at the next 5-minute check
+      wait_ready "$name" >/dev/null 2>&1 && vpn_sub_refresh "$name" >/dev/null 2>&1 || true
     fi
     # the guest's own network file came back from the snapshot too: give it the current address
     if [ -n "$RESTORE_FIX_GUEST_IP" ]; then

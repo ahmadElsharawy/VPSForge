@@ -30,6 +30,12 @@ if [ "${1:-}" != collect ]; then
   fi
 fi
 [ -s devices.txt ] || exit 0
+# One writer of usage.txt and devices.txt at a time: the 5-minute check, the menu ("collect") and a change of the devices can meet,
+# and the counters are read once only (they go back to zero), so what a lost write held was never counted. Given back
+# before apply.sh, which counts too.
+exec 7>usage.lock
+if command -v flock >/dev/null 2>&1; then flock -w 60 7 || true; fi
+export VPN_USAGE_LOCKED=1   # sb_collect.sh takes the lock itself when something else runs it
 touch usage.txt
 # WireGuard, AmneziaWG, sing-box and Hysteria2 bytes go into usage.txt first (no-ops on a VPN without them)
 [ -f wg_collect.sh ] && sh wg_collect.sh >/dev/null 2>&1 || true
@@ -69,17 +75,23 @@ awk -F'|' -v now="$now" -v us=usage.txt -v newdev=devices.txt.new '
     print $1 "|" $2 "|" $3 "|" $4 "|" $5 "|" limit "|" ex "|" state > newdev
   }
 ' devices.txt > .events
-cp -f devices.txt devices.txt.old
 mv -f devices.txt.new devices.txt
-cat .events
-if [ -s .events ]; then
-  rm -f .events
-  # if the switch-off could not be applied, put the old states back so the next check tries again
-  # (otherwise the device would stay marked "off" but keep working with no limit)
-  sh "$D/apply.sh" || mv -f devices.txt.old devices.txt
-else
-  rm -f .events
+events=$(cat .events)
+rm -f .events
+exec 7>&-
+unset VPN_USAGE_LOCKED
+[ -n "$events" ] || exit 0
+printf '%s\n' "$events"
+# if the switch-off could not be applied, those devices are "on" again so the next check tries again (otherwise they
+# would stay marked "off" but keep working with no limit). Only they: another device may have been changed since.
+if ! sh "$D/apply.sh"; then
+  exec 7>usage.lock
+  if command -v flock >/dev/null 2>&1; then flock -w 60 7 || true; fi
+  printf '%s\n' "$events" | awk -F'|' -v OFS='|' '
+    NR == FNR { split($0, e, " "); back[e[2]] = 1; next }
+    ($1 in back) && $8 ~ /^off-/ { $8 = "on" }
+    { print }
+  ' - devices.txt > devices.txt.new && mv -f devices.txt.new devices.txt
 fi
-rm -f devices.txt.old
 EOF_CHECK
 }

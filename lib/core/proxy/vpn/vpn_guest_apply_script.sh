@@ -51,29 +51,46 @@ done
 touch devices.txt
 # Addresses VPN users must never reach, besides the private ranges every protocol rejects: this server's public
 # address, the gateway (the host's bridge address) and this VPS's own addresses. One per line; Xray, Hysteria2,
-# sing-box, WireGuard and AmneziaWG all read this file (so does the start after a reboot).
+# sing-box, WireGuard and AmneziaWG all read this file (so does the start after a reboot). Addresses inside the private
+# ranges are left out, they are rejected anyway: a tunnel or Docker address that came, went or only changed its place in
+# the list (wg0 and awg0 after a reboot) would be a new configuration, and the next device change would cut everyone.
 {
   [ -z "${HOST_IP:-}" ] || echo "$HOST_IP"
   ip -4 route show default 2>/dev/null | awk '{ print $3; exit }'
   ip -4 -o addr show scope global 2>/dev/null | awk '{ sub("/.*", "", $4); print $4 }'
-} | awk 'NF && !seen[$0]++' > blocked_ips.txt
+} | awk -F. '
+  $1 == 0 || $1 == 10 || $1 == 127 || ($1 == 100 && $2 >= 64 && $2 <= 127) || ($1 == 169 && $2 == 254) \
+    || ($1 == 172 && $2 >= 16 && $2 <= 31) || ($1 == 192 && $2 == 168) { next }
+  NF && !seen[$0]++' | sort > blocked_ips.txt
 blk=""
 while read -r bip; do
   [ -n "$bip" ] || continue
   blk="$blk, \"$bip\""
 done < blocked_ips.txt
-# TCP tuning of this VPS (its own network namespace): BBR with bigger buffers. Settings the kernel refuses
-# (BBR not loaded on the host, a read-only value) are skipped. Saved in sysctl.d so a reboot keeps them.
-if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
-  mkdir -p /etc/sysctl.d 2>/dev/null || true
-  {
+# TCP tuning of this VPS. It has its own network namespace, which does not inherit the server's values (_apply_host_net_sysctl):
+# Xray, Hysteria2 and sing-box run in here, so what they need is set here too. BBR with bigger buffers; no slow start after
+# a pause, MTU probing, TCP Fast Open, faster reuse of closed connections and longer accept queues (raised only). Settings
+# the kernel refuses (BBR not loaded on the host, a read-only value) are skipped. Saved in sysctl.d so a reboot keeps them.
+mkdir -p /etc/sysctl.d 2>/dev/null || true
+{
+  if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
     echo "net.ipv4.tcp_congestion_control=bbr"
     echo "net.ipv4.tcp_rmem=4096 131072 16777216"
     echo "net.ipv4.tcp_wmem=4096 65536 16777216"
-  } > /etc/sysctl.d/99-vpsforge-vpn.conf 2>/dev/null || true
-  sysctl -q -w net.ipv4.tcp_congestion_control=bbr >/dev/null 2>&1 || true
-  sysctl -q -w net.ipv4.tcp_rmem="4096 131072 16777216" >/dev/null 2>&1 || true
-  sysctl -q -w net.ipv4.tcp_wmem="4096 65536 16777216" >/dev/null 2>&1 || true
+  fi
+  echo "net.ipv4.tcp_slow_start_after_idle=0"
+  echo "net.ipv4.tcp_mtu_probing=1"
+  echo "net.ipv4.tcp_fastopen=3"
+  echo "net.ipv4.tcp_tw_reuse=1"
+  echo "net.ipv4.tcp_fin_timeout=15"
+  for kv in net.core.somaxconn=4096 net.ipv4.tcp_max_syn_backlog=8192; do
+    cur=$(sysctl -n "${kv%%=*}" 2>/dev/null || true)
+    case "$cur" in ''|*[!0-9]*) continue ;; esac
+    if [ "$cur" -gt "${kv#*=}" ]; then echo "${kv%%=*}=$cur"; else echo "$kv"; fi
+  done
+} > /etc/sysctl.d/99-vpsforge-vpn.conf 2>/dev/null || true
+if [ -f /etc/sysctl.d/99-vpsforge-vpn.conf ]; then
+  while read -r kv; do sysctl -q -w "$kv" >/dev/null 2>&1 || true; done < /etc/sysctl.d/99-vpsforge-vpn.conf
 fi
 # count what was used so far: restarting Xray or Hysteria2 clears their counters
 if [ -f check.sh ]; then sh check.sh collect >/dev/null 2>&1 || true; fi
@@ -97,7 +114,7 @@ cat > config.new.json <<EOC
   "log": {"loglevel": "warning"},
   "stats": {},
   "api": {"tag": "api", "services": ["StatsService", "HandlerService"]},
-  "policy": {"levels": {"0": {"statsUserUplink": true, "statsUserDownlink": true}}},
+  "policy": {"levels": {"0": {"statsUserUplink": true, "statsUserDownlink": true, "statsUserOnline": true}}},
   "inbounds": [
     {"tag": "vless-in", "listen": "0.0.0.0", "port": $PORT, "protocol": "vless",
      "settings": {"clients": [$clients], "decryption": "none"},
@@ -141,7 +158,7 @@ elif command -v rc-service >/dev/null 2>&1; then
   xray_file=/etc/init.d/vpsforge-vpn
   xray_unit=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/xray" "command_args=\"run -c $D/config.json\"" "supervisor=supervise-daemon")
 fi
-sig="$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk|$("$XRAY" version 2>/dev/null | head -n 1)|$xray_unit"
+sig="online|$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk|$("$XRAY" version 2>/dev/null | head -n 1)|$(cksum tls.crt 2>/dev/null || true)|$xray_unit"
 xray_up=0
 for c in /proc/[0-9]*/comm; do
   read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && xray_up=1 && break
@@ -159,6 +176,30 @@ if [ -f xray.sig ] && [ -f clients.prev ] && [ "$(cat xray.sig)" = "$sig" ] && [
     [ -n "$tag" ] || continue
     "$XRAY" api rmu --server=127.0.0.1:$API -tag="$tag" "$name" >/dev/null 2>&1 || hot_ok=0
   done < clients.del
+  # Xray (v26.11.9) refuses a removed user's new connections but keeps the open ones going: a device that was removed or is
+  # over its limit would finish a long download, uncounted. Close them (by the client's address, on Xray's two ports; another
+  # device behind the same address just connects again). If one is still there after 5 looks, Xray is restarted.
+  cut=""
+  [ "$hot_ok" != 1 ] || cut=$(awk '!s[$2]++ { print $2 }' clients.del)
+  for _try in 1 2 3 4 5; do
+    again=""
+    for name in $cut; do
+      if on=$("$XRAY" api statsonlineiplist --server=127.0.0.1:$API -email "$name" 2>&1); then
+        ips=$(printf '%s\n' "$on" | sed -n 's/^ *"\([0-9][0-9.]*\)": *[0-9][0-9]*,* *$/\1/p')
+        [ -n "$ips" ] || continue
+        for ip in $ips; do
+          for p in "$PORT" "$TLS_PORT"; do ss -K dst "$ip" sport = ":$p" >/dev/null 2>&1 || true; done
+        done
+      else
+        case "$on" in *"not found"*) continue ;; esac   # it never connected
+      fi
+      again="$again $name"
+    done
+    cut="$again"
+    [ -n "$cut" ] || break
+    sleep 1
+  done
+  [ -z "$cut" ] || hot_ok=0
   while [ "$hot_ok" = 1 ] && read -r tag name id kind; do
     [ -n "$tag" ] || continue
     if [ "$kind" = flow ]; then fl=',"flow":"xtls-rprx-vision"'; else fl=''; fi

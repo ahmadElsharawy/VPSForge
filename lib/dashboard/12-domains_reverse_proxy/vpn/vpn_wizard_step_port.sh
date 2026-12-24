@@ -12,6 +12,7 @@ vpn_wizard_step_port() {
   if ! [[ "$port" =~ ^[0-9]+$ ]] || [ "$port" -lt 1024 ] || [ "$port" -gt $((65535 - VPN_TLS_PORT_OFFSET)) ]; then
     echo "ERROR: choose a port between 1024 and $((65535 - VPN_TLS_PORT_OFFSET)) (the VLESS+TLS port is this + $VPN_TLS_PORT_OFFSET)."; return 1
   fi
+  port=$((10#$port))   # "08443" is 8443
   local qr_port=$((port + 1))
   if awk -F'|' -v p="$port" '$3 == p { f = 1 } END { exit !f }' "$PORT_FORWARD_RULES_FILE" 2>/dev/null; then
     echo "ERROR: port $port is already used by another forward (menu 11)."; return 1

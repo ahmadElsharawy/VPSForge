@@ -5,6 +5,7 @@ vpn_set_hy_port() {
   local vps="${1:?vps}" new="${2:?port}" old ip
   [ -n "$(vpn_get_port "$vps")" ] || { echo "ERROR: $vps has no VPN."; return 1; }
   [[ "$new" =~ ^[0-9]+$ ]] && [ "$new" -ge 1 ] && [ "$new" -le 65535 ] || { echo "ERROR: port must be 1-65535."; return 1; }
+  new=$((10#$new))   # "0443" is 443
   old=$(vpn_get_hy_port "$vps")
   [ "$new" = "$old" ] && { echo "Hysteria2 already uses UDP $new."; return 0; }
   if [ -n "$(host_port_owner "$new" udp)" ] \

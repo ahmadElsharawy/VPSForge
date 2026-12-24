@@ -6,6 +6,8 @@ vpn_remove_device() {
   is_vps_running "$vps" || { echo "ERROR: $vps is not running."; return 1; }
   incus exec "$vps" --env D="$VPN_GUEST_DIR" --env NAME="$name" -- sh -c '
     cd "$D" || exit 1
+    exec 7>usage.lock   # one writer at a time (check.sh)
+    if command -v flock >/dev/null 2>&1; then flock -w 60 7 || true; fi
     awk -F"|" -v n="$NAME" "\$1 != n" devices.txt > devices.txt.new && mv -f devices.txt.new devices.txt
     touch usage.txt
     awk -F"|" -v n="$NAME" "\$1 != n" usage.txt > usage.txt.new && mv -f usage.txt.new usage.txt
