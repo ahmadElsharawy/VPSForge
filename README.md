@@ -52,7 +52,7 @@ VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-ten
 
 ---
 
-> 📌 **Latest release: v5.0.0** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+> 📌 **Latest release: v5.0.13** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
 
 ## ✨ What's new in v5.0.0
 
@@ -81,10 +81,9 @@ timeline
 
 > 💡 **How to read it:** each line is a release and what it added; v5.0.0 is the sum of everything above it.
 
-## 🔁 VPN device changes and reboots (after v5.0.12)
+## 🔁 VPN device changes and reboots (v5.0.13)
 
 - **Changing one device no longer cuts the others.** Adding, removing or switching off a device (also by its data limit or days) leaves the other users connected on every protocol, and Hysteria2 bytes now count in the data limit. sing-box keeps 16 unused identities loaded for new devices. It still restarts once: on the first update to this version, when those 16 are used up, when a device that was switched off before the last restart is renewed, and when ports, the SNI, keys, certificates or the program change. A removed device may stay connected to sing-box until the next restart, but nothing it asks for reaches the internet.
-- **Tunnel settings survive a reboot:** every VPN VPS sets the `fq` queue on `wg0` / `awg0` and UDP GRO forwarding on its own network card at each start.
 - **Check a reboot:** `sudo bash scripts/reboot-check.sh save` before, `sudo bash scripts/reboot-check.sh compare` after. It lists what did not come back (network card, kernel settings, modules, each VPS with its services, tunnels, ports and NAT) and changes nothing.
 
 ## ✨ What's new in v4.4.0
