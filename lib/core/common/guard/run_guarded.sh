@@ -9,7 +9,7 @@ run_guarded() {
   local cleanup="${1:?cleanup command}"; shift
   local log rc old_traps reason
 
-  local cmd_pid
+  local cmd_pid tee_pid tee_fd i
   log=$(mktemp)
   old_traps=$(trap -p INT TERM HUP)
   GUARD_INTERRUPTED=0
@@ -21,12 +21,18 @@ run_guarded() {
   # and the cleanup below tears down everything the half-made operation reserved
   # (incus delete --force also kills whatever was still running inside it).
   # Output still streams live through tee.
-  "$@" > >(tee "$log") 2>&1 &
+  exec {tee_fd}> >(tee "$log")
+  tee_pid=$!
+  "$@" >&"$tee_fd" 2>&1 {tee_fd}>&- &
   cmd_pid=$!
+  exec {tee_fd}>&-
   trap 'GUARD_INTERRUPTED=1; kill -TERM "$cmd_pid" 2>/dev/null' INT TERM HUP
   wait "$cmd_pid"; rc=$?
   # If the signal cut the first wait short before the child was reaped, reap it now.
   wait "$cmd_pid" 2>/dev/null
+  # Let tee write the last lines (the reason is read from them): up to 2 s, because something the command left
+  # running may keep the pipe open.
+  for ((i = 0; i < 40; i++)); do kill -0 "$tee_pid" 2>/dev/null || break; sleep 0.05; done
 
   trap - INT TERM HUP
   [ -n "$old_traps" ] && eval "$old_traps"
