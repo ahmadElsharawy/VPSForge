@@ -1,10 +1,18 @@
 #!/bin/bash
 # Bring every script inside every VPN VPS up to the current version after an update, and apply the new settings once: a VPS
 # made before keeps its old copies for ever otherwise, so a fix in the VPN's configuration never reaches it. Runs from the
-# host setup. The programs follow the same way (_vpn_programs_fetch, _swap, _settle). Only a script that differs is rewritten. The services are restarted (vpn_guest_apply) only when a script that
+# host setup. The programs follow the same way (_vpn_programs_fetch, _swap, _settle).
+# Only a script that differs is rewritten. The services are restarted (vpn_guest_apply) only when a script that
 # builds their configuration differs from the one last applied, so a failed apply is tried again the next time.
 vpn_guest_scripts_refresh() {
-  local vps name new applied
+  local vps name new applied lock="${PENDING_DIR:-/tmp}/.vpn-refresh.lock"
+  (
+  # One at a time: two launches right after an update would share the download folder. The second waits, then finds nothing
+  # to do (or finishes what the first left). The lock goes with the process, so one that was killed holds nobody.
+  if command -v flock >/dev/null 2>&1 && { exec 205>"$lock"; } 2>/dev/null && ! flock -n 205; then
+    echo "  VPN scripts: another vpsforge is updating the VPNs; waiting for it."
+    if ! flock -w 900 205; then echo "  VPN scripts: it is still running; the VPNs are left to it."; exit 0; fi
+  fi
   vpn_all_vps | while IFS='|' read -r vps _; do
     [ -n "$vps" ] && is_vps_running "$vps" || continue
     # what takes time (downloads, packages) comes first, while everything still runs as it was
@@ -43,5 +51,6 @@ vpn_guest_scripts_refresh() {
     incus exec "$vps" --env D="$VPN_GUEST_DIR" -- sh -c 'rm -f "$D/updating"' </dev/null
     [ "$applied" = yes ] || echo "  VPN scripts: the new settings could not be applied inside $vps; it is tried again next time."
   done
+  )
   return 0
 }

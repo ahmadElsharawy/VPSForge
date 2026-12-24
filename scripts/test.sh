@@ -599,10 +599,16 @@ RG=$(mktemp -d); mkdir -p "$RG/a" "$RG/b"; echo old > "$RG/a/apply.sh"; echo old
   rm -f "$RG/b/applied.sig"; : > "$RG/fail"; vpn_guest_scripts_refresh >/dev/null 2>&1; rm -f "$RG/fail"
   vpn_guest_scripts_refresh >/dev/null; n3=$(wc -l < "$RG/applied")
   : > "$RG/prog"; vpn_guest_scripts_refresh >/dev/null; echo "$(($(wc -l < "$RG/applied") - n3)) $(cat "$RG/settled")" > "$RG/result2"
+  # two launches at once: the second says it waits, and starts only when the first is done
+  vpn_guest_dns() { [ "$1" = a ] || return 0; echo in >> "$RG/order"; sleep 1; echo out >> "$RG/order"; }
+  PENDING_DIR=$RG; vpn_guest_scripts_refresh >/dev/null & sleep 0.3; vpn_guest_scripts_refresh > "$RG/second"; wait
+  echo "$(tr '\n' ' ' < "$RG/order")$(grep -c 'waiting for it' "$RG/second")" > "$RG/result3"
+  PENDING_DIR=$RG/none/none; rm -f "$RG/order"; vpn_guest_scripts_refresh >/dev/null 2>&1; wc -l < "$RG/order" | tr -d ' ' >> "$RG/result3"
   echo "$((n1)) $((n2)) $((n3)) $(vpn_guest_apply_script | cmp -s - "$RG/b/apply.sh" && echo new) $(ls "$RG/a"/*.sh | wc -l | tr -d ' ')" > "$RG/result"
 )
 t "update applies new VPN settings once to every VPN, and again only after a failure" "2 2 4 new 9" "$(cat "$RG/result")"
 t "update: a new program that does not run: put back and the settings applied again" "2 b yes" "$(cat "$RG/result2")"
+t "update: two launches at once go one after the other; a lock file that cannot be made stops nothing" "in out in out 1 2" "$(tr '\n' ' ' < "$RG/result3" | sed 's/ $//')"
 rm -rf "$RG"
 # support tunnels come back by themselves after a silent drop: 45 s server timeout, watchdog, and Dropbear clients that exit
 watch=$(tunnel_watch_script)
