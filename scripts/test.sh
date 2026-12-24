@@ -330,6 +330,9 @@ t "sing-box router link" "vless://ID@1.2.3.4:41990?encryption=none&flow=xtls-rpr
 t "reality link" "vless://ID@1.2.3.4:51990?encryption=none&flow=xtls-rprx-vision&security=reality&sni=r.com&fp=chrome&pbk=PUB&sid=SID&type=tcp#L-REALITY" "$(sed -n 1p <<< "$links")"
 t "hysteria2 link" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(sed -n 2p <<< "$links")"
 t "tls link port and sni" "yes" "$(sed -n 3p <<< "$links" | grep -q '^vless://ID@1.2.3.4:61990?security=tls.*sni=t.com#L-TLS$' && echo yes)"
+pin=$(printf 'a%.0s' $(seq 64))
+t "hysteria2 link carries the certificate pin" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com&pinSHA256=$pin#L-HY2" "$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 "" "" "$pin" | sed -n 2p)"
+t "a broken pin is left out" "hysteria2://ID@1.2.3.4:443/?insecure=1&sni=h.com#L-HY2" "$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 "" "" "sha256 error" | sed -n 2p)"
 links=$(VPN_TLS_PORT_OFFSET=10000 _vpn_links_from ID PUB SID L 51990 r.com t.com h.com 443 41990 31990)
 t "six links with a sing-box TLS+Vision port" "6" "$(wc -l <<< "$links" | tr -d ' ')"
 t "sing-box TLS+Vision router link" "vless://ID@1.2.3.4:31990?encryption=none&flow=xtls-rprx-vision&security=tls&alpn=http/1.1&allowInsecure=1&insecure=1&type=tcp&sni=t.com#L-TLS-VISION-ROUTER" "$(sed -n 6p <<< "$links")"
