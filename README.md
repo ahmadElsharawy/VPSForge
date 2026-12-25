@@ -182,6 +182,7 @@ Fixes from a full line-by-line audit of the project (each issue reproduced befor
 - **Hysteria2 passes UDP-filtering networks:** each VPN's Hysteria2 takes the first free UDP port of a tested list (443, 2053, 2083, ...), so it works on mobile networks that block other UDP ports. It also accepts both login forms apps send (`<uuid>` or `<name>:<uuid>`), which fixes v2rayNG.
 - **Choose the SNI of each protocol** when creating a VPN (default `www.speedtest.net`).
 - **Edit a VPN** (VPN menu 7): change the SNI of each protocol, reset keys, restart, or move Hysteria2 to another UDP port.
+- **Tailscale on a VPN's VPS** (VPN menu 8): installs Tailscale from its own signed source as an exit node of your Tailscale network, prints the sign-in link, and does not update itself. Removing the VPN signs it out, and a copy of the VPS gets a new identity.
 
 ## ✨ What's new in v3.4.7
 

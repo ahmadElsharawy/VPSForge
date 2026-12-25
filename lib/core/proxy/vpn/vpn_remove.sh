@@ -42,6 +42,7 @@ vpn_remove() {
       save_iptables
     fi
   fi
+  vpn_ts_remove "$vps"
   if is_vps_running "$vps"; then
     # the VPN's DNS cache goes too; the VPS asks its usual servers again
     incus exec "$vps" -- sh -c 'rm -f /etc/dnsmasq.d/vpsforge-vpn.conf; if [ -d /run/systemd/system ]; then systemctl disable --now dnsmasq >/dev/null 2>&1; else rc-service dnsmasq stop >/dev/null 2>&1; rc-update del dnsmasq >/dev/null 2>&1; fi; true' >/dev/null 2>&1 || true

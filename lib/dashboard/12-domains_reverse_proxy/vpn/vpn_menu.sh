@@ -19,6 +19,7 @@ vpn_menu() {
     echo "5) Remove a device"
     echo "6) Remove a VPN              the VPS stays, only the VPN is removed"
     echo "7) Edit a VPN                SNI of each protocol, reset keys, restart"
+    echo "8) Tailscale on a VPN's VPS  an exit node of your own Tailscale network"
     echo "0) Back"
     echo "================================================================"
     read -r -p "Choice [0=Back, Enter=2]: " choice
@@ -32,6 +33,7 @@ vpn_menu() {
       5) _vpn_action_remove_device ;;
       6) _vpn_action_remove_vpn ;;
       7) _vpn_action_edit_vpn ;;
+      8) _vpn_action_tailscale ;;
       *) echo "Invalid option."; sleep 1 ;;
     esac
   done

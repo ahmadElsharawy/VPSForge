@@ -570,6 +570,27 @@ t "DNS cache asks all servers at once" "yes" "$(printf '%s\n' "$dns" | grep -q '
 t "DNS cache has four upstreams (gateway + 8.8.8.8, 1.1.1.1, 9.9.9.9)" "4" "$(printf '%s\n' "$dns" | grep -oE '"server=[^"]+"' | wc -l | tr -d ' ')"
 t "resolv.conf changes only after the cache answered" "yes" "$(printf '%s\n' "$dns" | awk '/^if ! python3/{p=NR} /> \/etc\/resolv.conf/{if (!w) w=NR} END {if (p && w > p) print "yes"}')"
 t "Hysteria2 service tells Go the CPU has no AES (ChaCha20 for routers), systemd and openrc" "2" "$(vpn_guest_apply_script | grep -cE '"(export )?(Environment=)?GODEBUG=cpu.aes=off,cpu.pmull=off,cpu.pclmulqdq=off"')"
+# Tailscale on a VPN's VPS: the guest script and what copies and removal do (a pretend incus)
+vpn_ts_case() {
+  local g r st=""
+  g=$(vpn_ts_guest_script)
+  t "tailscale: the guest script parses with sh" ok "$(printf '%s\n' "$g" | sh -n && echo ok)"
+  t "tailscale: an exit node that leaves DNS and routes alone" 1 "$(printf '%s\n' "$g" | grep -c -- 'tailscale up --advertise-exit-node --accept-dns=false --accept-routes=false')"
+  t "tailscale: it does not update itself" 2 "$(printf '%s\n' "$g" | grep -cE 'auto-update=false|apt-mark hold tailscale')"
+  r=$(mktemp)
+  (
+    incus() { case "$*" in "config get v user.vpsforge.vpn_ts") echo "$st" ;; *) echo "$*" >> "$r" ;; esac; }
+    vpn_sub_devices_detach() { :; }; is_vps_running() { return 1; }; vpn_get_port() { :; }
+    vpn_ts_remove v; echo first >> "$r"
+    st=1; vpn_ts_remove v; echo second >> "$r"
+    vpn_copy_forget v
+  ) >/dev/null 2>&1
+  t "tailscale: removal touches nothing where VPSForge did not put it" first "$(head -n 1 "$r")"
+  t "tailscale: removal forgets it" 1 "$(sed '/^second$/,$d' "$r" | grep -c -x 'config unset v user.vpsforge.vpn_ts')"
+  t "tailscale: a copy does not keep the original's identity" 1 "$(sed '1,/^second$/d' "$r" | grep -c 'file delete v/var/lib/tailscale/tailscaled.state')"
+  rm -f "$r"
+}
+
 hy2_hot_case
 xray_service_case
 programs_case
@@ -579,6 +600,7 @@ tunnel_tuning_case
 support_tunnels_case
 reboot_check_case
 vpn_copy_case
+vpn_ts_case
 xray_cut_case
 blocked_ips_case
 guest_tuning_case
