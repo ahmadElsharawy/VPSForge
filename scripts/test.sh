@@ -585,6 +585,13 @@ vpn_ts_case() {
     st=1; vpn_ts_remove v; echo second >> "$r"
     vpn_copy_forget v
   ) >/dev/null 2>&1
+  t "tailscale: the wizard asks, and shows the link only when wanted" "ask link " "$(
+    clear() { :; }; vpn_create() { :; }; vpn_get_hy_port() { :; }; vpn_add_device_wizard() { :; }; vpn_ts_enable() { :; }
+    vpn_ts_status() { echo "login|https://login.example/x"; }; read() { answer=n; }
+    run_wizard() { case "$*" in *step_sni\ vpn_wizard_step_tailscale\ *confirm) printf 'ask ' ;; esac; VW_VPS=v VW_PORT=8443 VW_TS=$want; }
+    want=y; vpn_create_wizard | grep -oE '^ask|login.example' | sed 's/login.example/link/' | tr '\n' ' '
+    want=n; vpn_create_wizard | grep -c login.example | sed 's/^0$//' | tr -d '\n'
+  )"
   t "tailscale: removal touches nothing where VPSForge did not put it" first "$(head -n 1 "$r")"
   t "tailscale: removal forgets it" 1 "$(sed '/^second$/,$d' "$r" | grep -c -x 'config unset v user.vpsforge.vpn_ts')"
   t "tailscale: a copy does not keep the original's identity" 1 "$(sed '1,/^second$/d' "$r" | grep -c 'file delete v/var/lib/tailscale/tailscaled.state')"

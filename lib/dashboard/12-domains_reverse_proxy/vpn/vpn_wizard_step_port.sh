@@ -1,9 +1,9 @@
 #!/bin/bash
-# Create-VPN wizard step 2 of 4: the public port of the VPN on this server (TCP).
+# Create-VPN wizard step 2 of 5: the public port of the VPN on this server (TCP).
 vpn_wizard_step_port() {
   local port answer
   echo
-  echo "Step 2 of 4 - Public port"
+  echo "Step 2 of 5 - Public port"
   show_example "8443  (open TCP 8443, UDP 8443, TCP 18443 and TCP 8444 in your cloud firewall: the VPN, Hysteria2, VLESS+TLS and the QR page)"
   port=$(pref_get vpn_port 8443)
   read -r -p "VPN port on this server [Enter=$port, 0=Back]: " answer </dev/tty
