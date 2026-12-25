@@ -576,6 +576,7 @@ vpn_ts_case() {
   g=$(vpn_ts_guest_script)
   t "tailscale: the guest script parses with sh" ok "$(printf '%s\n' "$g" | sh -n && echo ok)"
   t "tailscale: an exit node that leaves DNS and routes alone" 1 "$(printf '%s\n' "$g" | grep -c -- 'tailscale up --advertise-exit-node --accept-dns=false --accept-routes=false')"
+  t "tailscale: IPv4 and IPv6 forwarding, kept after a restart" 1 "$(printf '%s\n' "$g" | grep -c 'ip_forward=1.*ipv6.conf.all.forwarding=1.*/etc/sysctl.d/99-vpsforge-ts.conf')"
   t "tailscale: it does not update itself" 2 "$(printf '%s\n' "$g" | grep -cE 'auto-update=false|apt-mark hold tailscale')"
   r=$(mktemp)
   (

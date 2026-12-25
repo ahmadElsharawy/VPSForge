@@ -17,6 +17,9 @@ if ! command -v tailscale >/dev/null; then
   apt-get install -y -qq tailscale >/dev/null 2>&1 || { echo "ERROR: Tailscale could not be installed."; exit 1; }
   apt-mark hold tailscale >/dev/null
 fi
+# An exit node passes on its owner's traffic. Tailscale wants both on, or it warns and may not relay.
+printf 'net.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n' > /etc/sysctl.d/99-vpsforge-ts.conf
+sysctl -q -p /etc/sysctl.d/99-vpsforge-ts.conf || echo "WARNING: IP forwarding could not be turned on."
 systemctl enable -q --now tailscaled
 tailscale set --auto-update=false >/dev/null 2>&1 || true
 state=$(tailscale status --json 2>/dev/null | sed -n 's/^ *"BackendState": "\(.*\)",*$/\1/p')

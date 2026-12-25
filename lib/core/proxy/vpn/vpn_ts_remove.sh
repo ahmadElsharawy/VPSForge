@@ -12,6 +12,8 @@ vpn_ts_remove() {
       apt-mark unhold tailscale >/dev/null 2>&1 || true
       DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq tailscale >/dev/null 2>&1 || true
       rm -rf /var/lib/tailscale
+      rm -f /etc/sysctl.d/99-vpsforge-ts.conf
+      sysctl -q -w net.ipv6.conf.all.forwarding=0 || true
       rm -f /etc/apt/sources.list.d/tailscale.list /usr/share/keyrings/tailscale-archive-keyring.gpg
     ' </dev/null >/dev/null 2>&1 || true
   fi
