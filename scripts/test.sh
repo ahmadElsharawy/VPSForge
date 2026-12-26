@@ -577,6 +577,10 @@ vpn_ts_case() {
   t "tailscale: the guest script parses with sh" ok "$(printf '%s\n' "$g" | sh -n && echo ok)"
   t "tailscale: an exit node that leaves DNS and routes alone" 1 "$(printf '%s\n' "$g" | grep -c -- 'tailscale up --advertise-exit-node --accept-dns=false --accept-routes=false')"
   t "tailscale: IPv4 and IPv6 forwarding, kept after a restart" 1 "$(printf '%s\n' "$g" | grep -c 'ip_forward=1.*ipv6.conf.all.forwarding=1.*/etc/sysctl.d/99-vpsforge-ts.conf')"
+  # os-release sets NAME and others in the guest: the machine's name must survive it (the script's own words are run)
+  t "tailscale: the machine is named after its VPS, not after its system" "myvps" "$(
+    incus() { case "$1" in exec) printf '%s\n' "$4" "NAME=Ubuntu; ID=ubuntu; PRETTY_NAME=Ubuntu" "$(grep -oE -- '--hostname=.*' | sed 's/^--hostname=/echo /')" | sh ;; esac; }
+    vpn_ts_enable myvps 2>/dev/null)"
   t "tailscale: it does not update itself" 2 "$(printf '%s\n' "$g" | grep -cE 'auto-update=false|apt-mark hold tailscale')"
   r=$(mktemp)
   (

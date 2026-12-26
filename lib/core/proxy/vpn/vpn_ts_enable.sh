@@ -10,5 +10,5 @@ vpn_ts_enable() {
     incus config device add "$vps" vpsforge-tun unix-char source=/dev/net/tun path=/dev/net/tun >/dev/null 2>&1 || true
   fi
   incus config set "$vps" user.vpsforge.vpn_ts 1 || return 1
-  vpn_ts_guest_script | incus exec "$vps" --env NAME="$vps" -- sh -s
+  vpn_ts_guest_script | incus exec "$vps" --env TS_NAME="$vps" -- sh -s
 }

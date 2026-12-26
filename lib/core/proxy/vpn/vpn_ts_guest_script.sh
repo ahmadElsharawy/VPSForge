@@ -1,5 +1,5 @@
 #!/bin/bash
-# Print the script that vpn_ts_enable runs inside the VPS (NAME: its name in Tailscale).
+# Print the script that vpn_ts_enable runs inside the VPS (TS_NAME: its name in Tailscale; not NAME, which os-release sets).
 vpn_ts_guest_script() {
   cat <<'GUEST'
 set -e
@@ -28,7 +28,7 @@ if [ "$state" != Running ] && [ -z "$link" ]; then
   # In the background: it ends by itself when the owner has signed in.
   systemctl stop vpsforge-ts-login >/dev/null 2>&1 || true
   systemctl reset-failed vpsforge-ts-login >/dev/null 2>&1 || true
-  systemd-run -q --unit=vpsforge-ts-login tailscale up --advertise-exit-node --accept-dns=false --accept-routes=false --hostname="$NAME"
+  systemd-run -q --unit=vpsforge-ts-login tailscale up --advertise-exit-node --accept-dns=false --accept-routes=false --hostname="$TS_NAME"
 fi
 GUEST
 }
