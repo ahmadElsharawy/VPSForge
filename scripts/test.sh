@@ -584,7 +584,7 @@ vpn_ts_case() {
     vpn_sub_devices_detach() { :; }; is_vps_running() { return 1; }; vpn_get_port() { :; }
     vpn_ts_remove v; echo first >> "$r"
     st=1; vpn_ts_remove v; echo second >> "$r"
-    vpn_copy_forget v
+    st=""; vpn_copy_forget v   # also when it was put there by hand
   ) >/dev/null 2>&1
   t "tailscale: the wizard asks, and shows the link only when wanted" "ask link " "$(
     clear() { :; }; vpn_create() { :; }; vpn_get_hy_port() { :; }; vpn_add_device_wizard() { :; }; vpn_ts_enable() { :; }

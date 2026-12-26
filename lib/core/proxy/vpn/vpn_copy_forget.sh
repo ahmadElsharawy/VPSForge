@@ -7,10 +7,8 @@ vpn_copy_forget() {
   local vps="${1:?vps}" ext key svc
   ext=$(vpn_get_port "$vps")
   vpn_sub_devices_detach "$vps"
-  # its Tailscale would sign in as the original: the same machine twice
-  if [ "$(incus config get "$vps" user.vpsforge.vpn_ts 2>/dev/null)" = 1 ]; then
-    incus file delete "$vps/var/lib/tailscale/tailscaled.state" >/dev/null 2>&1 || true
-  fi
+  # its Tailscale, put there by VPSForge or by hand, would sign in as the original: the same machine twice
+  incus file delete "$vps/var/lib/tailscale/tailscaled.state" >/dev/null 2>&1 || true
   for key in vpn vpn_sni vpn_tls_sni vpn_hy_sni vpn_hy_port vpn_wg_port vpn_awg_port vpn_sb_port vpn_sbtls_port; do
     incus config unset "$vps" "user.vpsforge.$key" >/dev/null 2>&1 || true
   done
