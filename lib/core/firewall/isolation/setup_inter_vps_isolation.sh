@@ -13,16 +13,6 @@ setup_inter_vps_isolation() {
   sysctl -w net.bridge.bridge-nf-call-iptables=1 >/dev/null 2>&1 || true
   sysctl -w net.bridge.bridge-nf-call-ip6tables=1 >/dev/null 2>&1 || true
 
-  # Block cloud metadata (IMDS) from every VPS. Without this a tenant with root in one VPS can read the
-  # host's instance-principal certificate/key, SSH keys and tokens from 169.254.169.254 and take over the
-  # owner's cloud account. The host itself still reaches it (that is OUTPUT traffic, not FORWARD).
-  iptables -C FORWARD -i incusbr0 -d 169.254.169.254 -j DROP 2>/dev/null || \
-    iptables -I FORWARD 1 -i incusbr0 -d 169.254.169.254 -j DROP
-  if command -v ip6tables >/dev/null 2>&1; then
-    ip6tables -C FORWARD -i incusbr0 -d fd00:ec2::254 -j DROP 2>/dev/null || \
-      ip6tables -I FORWARD 1 -i incusbr0 -d fd00:ec2::254 -j DROP 2>/dev/null || true
-  fi
-
   iptables -t nat -C POSTROUTING -s "$subnet" ! -d "$subnet" -j MASQUERADE 2>/dev/null || \
     iptables -t nat -A POSTROUTING -s "$subnet" ! -d "$subnet" -j MASQUERADE
 
@@ -62,6 +52,10 @@ setup_inter_vps_isolation() {
     ip6tables -C FORWARD -i incusbr0 -o incusbr0 -j DROP 2>/dev/null || \
       ip6tables -I FORWARD 1 -i incusbr0 -o incusbr0 -j DROP 2>/dev/null || true
   fi
+
+  # Block cloud metadata (IMDS) from every VPS: it holds the host's own cloud credentials. The host itself
+  # still reaches it (that is OUTPUT traffic, not FORWARD). Must stay after the FORWARD ACCEPTs above.
+  _block_cloud_metadata
 
   # A VPS may reach the host only for DNS, DHCP and ICMP. Everything else the host listens on (its own
   # SSH, the Caddy proxy, the VPN subscription servers, rpcbind, ...) must be invisible to tenants, so one

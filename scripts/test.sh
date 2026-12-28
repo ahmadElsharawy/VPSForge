@@ -679,5 +679,9 @@ RT=$(mktemp)
 )
 t "update refreshes tunnels once per running VPS" "a" "$(cat "$RT")"
 rm -f "$RT"
+# the metadata DROP is the first FORWARD rule, once, above every ACCEPT (the first matching rule wins)
+t "metadata DROP: first on a fresh install" "1 1 1 1" "$(metadata_rule_case fresh)"
+t "metadata DROP: still first, and only once, after more runs" "1 1 1 1" "$(metadata_rule_case again)"
+t "metadata DROP: moved to the top on a server where it was too low" "1 1 1 1" "$(metadata_rule_case old)"
 echo "Passed: $pass  Failed: $failn"
 [ "$failn" -eq 0 ]
