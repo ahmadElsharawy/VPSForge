@@ -2,12 +2,14 @@
 # VPN (Xray VLESS + Reality, Xray VLESS + TLS, Hysteria2, WireGuard, AmneziaWG, sing-box Reality) settings shared by the VPN functions.
 # Xray encrypts with AES-GCM, which modern CPUs (x86 AES-NI, ARM crypto extensions) do in hardware:
 # measured 3.5x faster than WireGuard on a 1-CPU ARM server.
-VPN_XRAY_VERSION="v26.11.9"           # tested release from github.com/XTLS/Xray-core
+VPN_XRAY_VERSION="v26.12.22"          # tested release from github.com/XTLS/Xray-core
 VPN_HY_VERSION="v2.13.0"              # tested release from github.com/apernet/hysteria
-# sha256 of the Xray zips and the Hysteria2 files of those releases (as published with them, 2026-12-24): a download is
+# sha256 of the Xray zips and the Hysteria2 files of those releases (as published with them, 2026-12-28): a download is
 # compared with these, not with a list from the same page. A new version must update them.
-VPN_XRAY_SHA256="64=b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82
-arm64-v8a=64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be"
+# v26.12.22, not older: v26.11.9 often never told a REALITY client to stop decrypting twice (records split over reads), and a
+# weak router then got about a third of its speed on that connection.
+VPN_XRAY_SHA256="64=70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e
+arm64-v8a=8285bb6947cd549abdee391ec022860bdf1230a410b4fc57bd2ecbedbe9c4bd6"
 VPN_HY_SHA256="amd64=907ba8c9693edb104b20582681fb7dc15639d5b64a9cbb616a7b539190a86691
 arm64=a68a61a84452ca250ce0368202521965ca9cc9d801a404f1dc9008ac6cf677a7"
 VPN_AWG_GO_VERSION="v3.1.20261116"    # github.com/amnezia-vpn/amneziawg-go tag (built by .github/workflows/awg-build.yml)
