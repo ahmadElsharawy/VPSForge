@@ -18,6 +18,7 @@ sb_hot_case() {
   t "sb: the first device starts sing-box" "1 ok" "$(wc -l < "$d/restarts" | tr -d ' ') $(sb_hot_state "$d")"
   t "sb: a pool of spare identities is loaded with it" "3" "$(wc -l < "$d/sb_spares.txt" | tr -d ' ')"
   t "sb: the unit tells sb_rules.sh that sing-box starts" 1 "$(grep -c 'sb_rules.sh start$' "$d/systemd/vpsforge-singbox.service")"
+  t "sb: plain TLS stays out while Xray has it" 0 "$(grep -c sb-plain "$d/running.json")"
   t "sb: sb.json is valid JSON" ok "$(python3 -c 'import json,sys; json.load(open(sys.argv[1])); print("ok")' "$d/running.json" | tr -d '\r')"
 
   sb_hot_host "$d" vpn_add_device v laptop 0 0 >/dev/null
@@ -111,5 +112,15 @@ sb_hot_case() {
   sb_hot_host "$d" vpn_add_device v new1 0 0 >/dev/null
   t "sb: after that, adding a device restarts nothing" "1 ok" "$(wc -l < "$d/restarts" | tr -d ' ') $(sb_hot_state "$d")"
 
+
+  # plain TLS moved here from Xray (tls_by): the same users, without a flow, on TLS_PORT
+  echo "TLS_PORT='18443'" >> "$d/apply.env"; echo sb > "$d/tls_by"
+  sb_hot_host "$d" vpn_guest_apply v
+  t "sb: plain TLS gets every user, without a flow" ok "$(python3 -c '
+import json, sys
+b = {x["tag"]: x for x in json.load(open(sys.argv[1]))["inbounds"]}
+p = b["sb-plain"]
+same = [(u["name"], u["uuid"]) for u in p["users"]] == [(u["name"], u["uuid"]) for u in b["sb-tls"]["users"]]
+print("ok" if same and p["listen_port"] == 18443 and not any("flow" in u for u in p["users"]) else "bad")' "$d/running.json" | tr -d '\r')"
   rm -rf "$d"
 }

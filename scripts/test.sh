@@ -609,6 +609,7 @@ programs_case
 sb_hot_case
 sni_chacha20_case
 tunnel_tuning_case
+tls_by_case
 support_tunnels_case
 reboot_check_case
 vpn_copy_case

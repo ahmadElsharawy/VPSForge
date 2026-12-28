@@ -25,6 +25,7 @@
 # with flow xtls-rprx-vision over plain TLS, with Xray's self-signed tls.crt/tls.key. It is the TLS link with
 # Vision, which Xray's own TLS inbound does not have (Xray spread a router's connections unevenly, sing-box
 # did not). Either inbound can be on without the other.
+# Plain TLS (no flow): when apply.sh gave sing-box that port (tls_by = sb), a third inbound on TLS_PORT takes the same users.
 # A failing config never takes down a sing-box that already works, unless a user that must be cut off could not be
 # blocked. Needs SB_PORT and/or SBTLS_PORT (from apply.env).
 #   vpn_guest_sb_script
@@ -142,6 +143,8 @@ if [ -n "${SBTLS_PORT:-}" ]; then
   [ -s tls.crt ] && [ -s tls.key ] || { echo "WARNING: tls.crt/tls.key are missing; sing-box TLS+Vision is left out." >&2; SBTLS_PORT=""; }
 fi
 [ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ] || exit 0
+PLAIN_PORT=""
+if [ "$(cat tls_by 2>/dev/null)" = sb ] && [ -s tls.crt ] && [ -s tls.key ]; then PLAIN_PORT=${TLS_PORT:-}; fi
 # the service file (rewritten when it differs: older ones did not tell sb_rules.sh that sing-box starts)
 init=nohup
 unit=""
@@ -162,7 +165,7 @@ fi
 # everything a running sing-box was started with, except the users
 sig=$(
   {
-    printf '%s\n' "${SB_PORT:-}" "${SBTLS_PORT:-}" "${SNI:-}" "$priv" "$sid" "$blk" "$unit"
+    printf '%s\n' "${SB_PORT:-}" "${SBTLS_PORT:-}" "$PLAIN_PORT" "${SNI:-}" "$priv" "$sid" "$blk" "$unit"
     for f in "$D/sb_apply.sh" /usr/local/bin/sing-box tls.crt tls.key; do
       if [ -r "$f" ]; then sha256sum "$f" | awk '{ print $1 }'; else echo missing; fi
     done
@@ -206,12 +209,15 @@ block_rc=0
 sh sb_rules.sh || block_rc=1
 [ "$block_rc" = 0 ] || restart=1
 users=""
+plain_users=""
 outs=""
 rules=""
 while IFS='|' read -r slot id; do
   [ -n "$id" ] || continue
   m=$((BASE + slot))
   u="{\"name\":\"u$slot\",\"uuid\":\"$id\",\"flow\":\"xtls-rprx-vision\"}"
+  p="{\"name\":\"u$slot\",\"uuid\":\"$id\"}"
+  if [ -z "$plain_users" ]; then plain_users="$p"; else plain_users="$plain_users,$p"; fi
   o="{\"type\":\"direct\",\"tag\":\"out-$slot\",\"routing_mark\":$m}"
   r="{\"auth_user\":[\"u$slot\"],\"outbound\":\"out-$slot\"}"
   if [ -z "$users" ]; then users="$u"; outs="$o"; rules="$r"; else users="$users,$u"; outs="$outs,$o"; rules="$rules,$r"; fi
@@ -231,6 +237,13 @@ if [ -n "${SBTLS_PORT:-}" ]; then
        \"certificate_path\": \"$D/tls.crt\", \"key_path\": \"$D/tls.key\"}}"
   if [ -z "$ins" ]; then ins="$t"; else ins="$ins,
     $t"; fi
+fi
+if [ -n "$PLAIN_PORT" ]; then
+  ins="$ins,
+    {\"type\": \"vless\", \"tag\": \"sb-plain\", \"listen\": \"0.0.0.0\", \"listen_port\": $PLAIN_PORT,
+     \"users\": [$plain_users],
+     \"tls\": {\"enabled\": true, \"alpn\": [\"http/1.1\"],
+       \"certificate_path\": \"$D/tls.crt\", \"key_path\": \"$D/tls.key\"}}"
 fi
 cat > sb.json.new <<EOC
 {

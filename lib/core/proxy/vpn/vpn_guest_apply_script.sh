@@ -49,6 +49,16 @@ for v in PORT SNI API TLS_PORT HY_PORT HY_MASQ; do
   [ -n "$val" ] || { echo "ERROR: VPN setting $v is missing; nothing was changed." >&2; exit 1; }
 done
 touch devices.txt
+# Who serves plain VLESS+TLS: sing-box when it is here, else Xray. Xray sends 8 KB pieces and sing-box 16 KB ones; every piece
+# costs a small router the same work, so with sing-box a router downloads about a third more. A sing-box that did not start with
+# this port is noted in tls_sb_failed, and Xray keeps the port until sing-box or its script changes.
+tls_by=xray
+if { [ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ]; } && [ -f sb_apply.sh ] && [ -x /usr/local/bin/sing-box ]; then
+  sb_now=$(cat sb_apply.sh /usr/local/bin/sing-box | cksum)
+  [ "$(cat tls_sb_failed 2>/dev/null)" = "$sb_now" ] || tls_by=sb
+fi
+echo "$tls_by" > tls_by.new
+mv -f tls_by.new tls_by
 # Addresses VPN users must never reach, besides the private ranges every protocol rejects: this server's public
 # address, the gateway (the host's bridge address) and this VPS's own addresses. One per line; Xray, Hysteria2,
 # sing-box, WireGuard and AmneziaWG all read this file (so does the start after a reboot). Addresses inside the private
@@ -109,6 +119,15 @@ while IFS='|' read -r name id mode f4 f5 limit expires state; do
 done < devices.txt
 priv=$(cat server.key)
 sid=$(cat short.id)
+tls_in=""
+if [ "$tls_by" = xray ]; then
+  tls_in="{\"tag\": \"vless-tls-in\", \"listen\": \"0.0.0.0\", \"port\": $TLS_PORT, \"protocol\": \"vless\",
+     \"settings\": {\"clients\": [$tls_clients], \"decryption\": \"none\"},
+     \"streamSettings\": {\"network\": \"tcp\", \"security\": \"tls\",
+       \"tlsSettings\": {\"alpn\": [\"http/1.1\"],
+         \"certificates\": [{\"certificateFile\": \"$D/tls.crt\", \"keyFile\": \"$D/tls.key\"}]}},
+     \"sniffing\": {\"enabled\": false}},"
+fi
 cat > config.new.json <<EOC
 {
   "log": {"loglevel": "warning"},
@@ -122,12 +141,7 @@ cat > config.new.json <<EOC
        "realitySettings": {"dest": "$SNI:443", "serverNames": ["$SNI"],
          "privateKey": "$priv", "shortIds": ["$sid"]}},
      "sniffing": {"enabled": false}},
-    {"tag": "vless-tls-in", "listen": "0.0.0.0", "port": $TLS_PORT, "protocol": "vless",
-     "settings": {"clients": [$tls_clients], "decryption": "none"},
-     "streamSettings": {"network": "tcp", "security": "tls",
-       "tlsSettings": {"alpn": ["http/1.1"],
-         "certificates": [{"certificateFile": "$D/tls.crt", "keyFile": "$D/tls.key"}]}},
-     "sniffing": {"enabled": false}},
+    $tls_in
     {"tag": "api", "listen": "127.0.0.1", "port": $API, "protocol": "dokodemo-door",
      "settings": {"address": "127.0.0.1"}}
   ],
@@ -146,7 +160,7 @@ while IFS='|' read -r name id mode f4 f5 limit expires state; do
   [ -n "$id" ] || continue
   [ -z "$state" ] || [ "$state" = "on" ] || continue
   echo "vless-in $name $id flow" >> clients.new
-  echo "vless-tls-in $name $id noflow" >> clients.new
+  [ "$tls_by" != xray ] || echo "vless-tls-in $name $id noflow" >> clients.new
 done < devices.txt
 # Xray's service. It is part of what Xray runs with, like its version: a new one of either restarts Xray once.
 xray_file="" xray_unit=""
@@ -158,7 +172,7 @@ elif command -v rc-service >/dev/null 2>&1; then
   xray_file=/etc/init.d/vpsforge-vpn
   xray_unit=$(printf '%s\n' "#!/sbin/openrc-run" "command=/usr/local/bin/xray" "command_args=\"run -c $D/config.json\"" "supervisor=supervise-daemon")
 fi
-sig="online|$PORT|$SNI|$TLS_PORT|$API|$priv|$sid|$blk|$("$XRAY" version 2>/dev/null | head -n 1)|$(cksum tls.crt 2>/dev/null || true)|$xray_unit"
+sig="online|$PORT|$SNI|$TLS_PORT|$tls_by|$API|$priv|$sid|$blk|$("$XRAY" version 2>/dev/null | head -n 1)|$(cksum tls.crt 2>/dev/null || true)|$xray_unit"
 xray_up=0
 for c in /proc/[0-9]*/comm; do
   read -r x < "$c" 2>/dev/null && [ "$x" = "xray" ] && xray_up=1 && break
@@ -256,7 +270,25 @@ if [ -n "${AWG_PORT:-}" ] && [ -f awg_apply.sh ]; then
 fi
 # sing-box (Reality and TLS+Vision for routers): its own service; a problem here never stops the other protocols.
 if { [ -n "${SB_PORT:-}" ] || [ -n "${SBTLS_PORT:-}" ]; } && [ -f sb_apply.sh ]; then
-  sh sb_apply.sh 8>&- || echo "WARNING: sing-box did not start (Xray is running)." >&2
+  sb_ok=1
+  sh sb_apply.sh 8>&- || sb_ok=0
+  # sing-box took plain TLS over: it must really be listening there
+  if [ "$sb_ok" = 1 ] && [ "$tls_by" = sb ] && [ -n "$clients" ] && command -v ss >/dev/null 2>&1; then
+    sb_ok=0
+    for _try in 1 2 3 4 5 6 7 8 9 10; do
+      case "$(ss -ltn "sport = :$TLS_PORT" 2>/dev/null)" in *LISTEN*) sb_ok=1; break ;; esac
+      sleep 1
+    done
+  fi
+  if [ "$sb_ok" = 0 ]; then
+    echo "WARNING: sing-box did not start (Xray is running)." >&2
+    # plain TLS goes back to Xray: once more from the top, now that the note is there
+    if [ "$tls_by" = sb ]; then
+      echo "$sb_now" > tls_sb_failed
+      exec 8>&-
+      exec sh "$D/apply.sh"
+    fi
+  fi
 fi
 # Hysteria2: its own service, so a problem here never stops Xray. A problem is only reported.
 if [ -z "$hy_users" ]; then
