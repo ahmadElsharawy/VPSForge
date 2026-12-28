@@ -2,10 +2,10 @@
   <img src="docs/assets/banner.svg" alt="VPSForge" width="100%" />
 </p>
 
-# VPSForge v5.0.17
+# VPSForge v5.0.18
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v5.0.17-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v5.0.18-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Ubuntu%2022.04%20|%2024.04-orange?style=for-the-badge&logo=ubuntu" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Incus%20System%20Containers-brightgreen?style=for-the-badge&logo=linux" alt="Backend" />
   <img src="https://img.shields.io/badge/Storage-ZFS%20%7C%20BTRFS-red?style=for-the-badge&logo=disk" alt="Storage" />
@@ -63,12 +63,13 @@ VPSForge turns one Ubuntu server into many small, separate VPSs. It joins **Incu
 
 ---
 
-> 📌 **Latest release: v5.0.17** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+> 📌 **Latest release: v5.0.18** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
 
 ## ✨ What's new since v5.0.0
 
 | Version | What changed |
 |---|---|
+| **v5.0.18** | **Firewall order:** the rule that keeps VPSs away from the cloud metadata address is now always the first `FORWARD` rule. On a fresh install it was placed below the ACCEPT rules and had no effect. `vpsforge update` corrects servers that are already installed. |
 | **v5.0.17** | **Faster Reality:** Xray v26.12.22. The older one often kept decrypting twice, and a weak router then got about a third of its speed; now every connection switches to the direct path (24 of 24 measured, 3 of 24 before). |
 | **v5.0.16** | **Tailscale** machines are named after their VPS (they were all called "Ubuntu"). |
 | **v5.0.15** | **Tailscale on a VPN's VPS** (VPN menu 8, or asked while creating a VPN): the VPS becomes an exit node of your own Tailscale network. A copy of a VPS never keeps the original's Tailscale identity. |
