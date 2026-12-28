@@ -2,15 +2,15 @@
   <img src="docs/assets/banner.svg" alt="VPSForge" width="100%" />
 </p>
 
-# VPSForge v5.0.0
+# VPSForge v5.0.17
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v5.0.0-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v5.0.17-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Ubuntu%2022.04%20|%2024.04-orange?style=for-the-badge&logo=ubuntu" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Incus%20System%20Containers-brightgreen?style=for-the-badge&logo=linux" alt="Backend" />
-  <img src="https://img.shields.io/badge/Storage-BTRFS%20CoW-red?style=for-the-badge&logo=disk" alt="Storage" />
+  <img src="https://img.shields.io/badge/Storage-ZFS%20%7C%20BTRFS-red?style=for-the-badge&logo=disk" alt="Storage" />
   <img src="https://img.shields.io/badge/Proxy-Caddy%20Auto--SSL-blueviolet?style=for-the-badge&logo=caddy" alt="Proxy" />
-  <img src="https://img.shields.io/badge/Traffic-TC%20%2B%20IPTables-yellow?style=for-the-badge&logo=speedtest" alt="Traffic" />
+  <img src="https://img.shields.io/badge/Traffic-Monthly%20quotas-yellow?style=for-the-badge&logo=speedtest" alt="Traffic" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
   <img src="https://img.shields.io/github/v/tag/ahmadElsharawy/vpsforge?style=for-the-badge&logo=github&label=Latest" alt="Latest tag" />
   <img src="https://img.shields.io/badge/VPN-Xray%20%7C%20sing--box%20%7C%20Hysteria2%20%7C%20AmneziaWG-7C3AED?style=for-the-badge&logo=wireguard&logoColor=white" alt="VPN" />
@@ -21,38 +21,66 @@
 
 > **An Interactive, Enterprise-Grade Hypervisor-like Terminal Manager for lightweight Linux (Ubuntu, Debian, Alpine, etc.) VPS containers powered by Incus.**
 
-VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-tenant VPS virtualization node. By marrying **Incus** (system containers) with **BTRFS** Copy-on-Write storage, **iptables** NAT rules, **Caddy** auto-SSL reverse proxying, and **Traffic Control (tc)** bandwidth shaping, VPSForge provides the full isolation and features of a commercial hypervisor at near-zero virtualization overhead.
+VPSForge turns one Ubuntu server into many small, separate VPSs. It joins **Incus** (system containers), **ZFS or BTRFS** copy-on-write storage, **iptables** NAT rules, **Caddy** automatic HTTPS and a set of **VPN** servers behind one numbered menu, so you never have to type an Incus command.
 
-<p align="center"><img src="docs/assets/traffic.svg" alt="Traffic from the internet to each VPS" width="100%" /></p>
+<p align="center"><img src="docs/assets/diagrams/split.svg" alt="One server becomes many VPSs" width="100%" /></p>
 
-> 💡 **How to read it:** every packet from the internet lands on the host first. iptables NAT sends SSH and forwarded ports to the right VPS, Caddy terminates HTTPS for domains, and `tc` + iptables counters watch each VPS's traffic quota.
+<p align="center"><img src="docs/assets/demos/live-dashboard.gif" alt="The VPSForge dashboard refreshing by itself" width="100%" /></p>
+
+> 📷 **About the pictures.** The terminal pictures and recordings are real output of v5.0.17, recorded on a throw-away test server with demo data. `203.0.113.10`, `example.com` and the VPS names are examples, and keys and passwords are covered. Long waits are shortened, and a few warnings that only concern the test machine were cut. The moving diagrams are drawings.
 
 ## 🧭 Quick navigation
 
 | | | |
 |---|---|---|
 | [🚀 Install](#1--quick-installation--setup) | [🖥️ Architecture](#2-️-system-architecture-overview) | [🌐 Network](#3--network-topology--inter-vps-isolation) |
-| [🧭 Dashboard map](#4--main-dashboard--navigation-map) | [🔄 Lifecycle](#5--container-lifecycle--multi-selection-engine) | [🛠️ Features](#6-️-feature-by-feature-deep-dive-with-flowcharts) |
-| [🔒 VPN](#66c-vpn-xray-vless--reality-menu-12--5) | [💾 Backups](#67-snapshots--compressed-backups-menu-13) | [⚙️ Internals](#7-️-engineering-secrets--core-algorithms) |
-| [📂 Files](#8--project-file-directory--module-structure) | [💻 CLI](#10--cli-command-reference) | [✅ Tested & limits](#11--what-was-tested-and-the-known-limits) |
+| [🧭 Dashboard map](#4--main-dashboard--navigation-map) | [🔄 Lifecycle](#5--container-lifecycle--multi-selection-engine) | [🛠️ Every feature, step by step](#6-️-feature-by-feature-guide-with-pictures) |
+| [🏠 Sites from your PC](#66b-sites-from-my-computer-reverse-tunnels-menu-12--4) | [🔒 VPN](#66c-vpn-menu-12--5) | [💾 Backups](#67-snapshots--compressed-backups-menu-13) |
+| [⚙️ Internals](#7-️-engineering-secrets--core-algorithms) | [💻 CLI](#10--cli-command-reference) | [✅ Tested & limits](#11--what-was-tested-and-the-known-limits) |
+
+## ⏱️ From zero to your first VPS
+
+1. **Install** on an Ubuntu 22.04 or 24.04 server: `curl -sSL https://raw.githubusercontent.com/ahmadElsharawy/VPSForge/main/install.sh | sudo bash`
+2. **Open the menu:** `sudo vpsforge`
+3. **Type `1`** and answer the questions. Enter accepts the suggested answer, `0` goes one step back.
+4. **Log in** from your computer: `ssh root@YOUR-SERVER-IP -p 9001`, then change the default password with `passwd`.
+
+<p align="center"><img src="docs/assets/demos/ssh-login.gif" alt="Logging in to the new VPS from a laptop" width="734" /></p>
 
 ## 🌟 Features at a glance
 
 | | Feature | What you get |
 |---|---|---|
-| 🧊 | **Isolated VPSs** | Incus system containers (Ubuntu, Debian, Alpine...), unprivileged, with their own static IP and SSH port `9000 + N`. Bulk create, clone, reinstall. |
+| 🧊 | **Isolated VPSs** | Incus system containers (Ubuntu, Debian, Alpine, Rocky, Alma, Fedora, Arch, CentOS Stream), unprivileged, each with its own fixed IP and SSH port `9000 + N`. Bulk create, clone, reinstall. |
 | ⚡ | **Live resources** | Change RAM, CPU and disk while the VPS runs; Docker works inside. |
 | 🔀 | **Port forwarding** | Host port to VPS port with conflict checks, kept across reboots. |
-| 🌐 | **Domains + auto-SSL** | Caddy reverse proxy with free Let's Encrypt certificates per domain. |
+| 🌐 | **Domains + auto-SSL** | Caddy reverse proxy with free certificates per domain. |
 | 🏠 | **Sites from your PC** | Reverse tunnels: a site on your own computer gets a public HTTPS domain. |
-| 🔒 | **VPN per VPS** | Xray Reality/TLS, Hysteria2, sing-box Reality for routers, WireGuard and AmneziaWG, with per-device GB / days limits and a subscription link. |
-| 📸 | **Snapshots & backups** | Instant BTRFS snapshots and portable compressed backups (export / import / replace). |
-| 📊 | **Traffic quotas** | iptables counters + `tc` throttling, checked every 5 minutes. |
+| 🔒 | **VPN per VPS** | Xray Reality / TLS, Hysteria2, sing-box for routers, WireGuard and AmneziaWG, with GB and day limits per device and a subscription link. Tailscale exit node if you want one. |
+| 📸 | **Snapshots & backups** | Instant snapshots and portable compressed backups (export / import / replace). |
+| 📊 | **Traffic quotas** | GB per month for each VPS, checked every 5 minutes; slowed to 1 Mbit when used up. |
 | 🔄 | **Update & rollback** | `vpsforge update` to the latest or any tagged release; clean `uninstall`. |
 
 ---
 
 > 📌 **Latest release: v5.0.17** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+
+## ✨ What's new since v5.0.0
+
+| Version | What changed |
+|---|---|
+| **v5.0.17** | **Faster Reality:** Xray v26.12.22. The older one often kept decrypting twice, and a weak router then got about a third of its speed; now every connection switches to the direct path (24 of 24 measured, 3 of 24 before). |
+| **v5.0.16** | **Tailscale** machines are named after their VPS (they were all called "Ubuntu"). |
+| **v5.0.15** | **Tailscale on a VPN's VPS** (VPN menu 8, or asked while creating a VPN): the VPS becomes an exit node of your own Tailscale network. A copy of a VPS never keeps the original's Tailscale identity. |
+| **v5.0.14** | **VPN devices:** adding one cuts nobody, a stopped one is cut at once, copies of a VPS start clean, no usage is lost. |
+| **v5.0.13** | **Updates reach existing VPNs**, with pinned checksums and a way back. Hysteria2 data counts in the limits, its link carries the certificate's fingerprint, tunnels come back after a silent drop, **support tunnels for several routers**, `scripts/reboot-check.sh`. |
+| **v5.0.10 - v5.0.12** | **VPN speed:** a caching DNS resolver inside the VPN VPS, and Hysteria2 answers with ChaCha20 (more than twice as fast on routers without AES). |
+| **v5.0.7 - v5.0.9** | **Router links:** the Reality one uses `fp=chrome`, and the Router screen prints only the links a router should use. |
+| **v5.0.5 - v5.0.6** | **Host tuning built in:** network settings and zram swap, which were set by hand on every server before. |
+| **v5.0.1 - v5.0.4** | **AmneziaWG in the kernel** where the host can build the module, with a check every 5 minutes. Optional **TLS + Vision** router link. The subscription server moved inside the VPS. |
+
+<details>
+<summary><b>📜 Older releases (v5.0.0 down to v2.0.0): click to open</b></summary>
 
 ## ✨ What's new in v5.0.0
 
@@ -68,24 +96,6 @@ v5.0.0 gathers every change since v4.4.0 (v4.4.1 to v4.4.6) into one release:
 | 📡 | **OpenWrt without `dropbearconvert`** uses the OpenSSH key directly. | v4.4.5 |
 | 🛡️ | **Temp files:** root-owned temp files use `mktemp` instead of predictable `/tmp` names (no symlink tricks by local users). | v4.4.6 |
 
-```mermaid
-timeline
-    title From v4.0 to v5.0
-    v4.1.0 : Hard CPU cap per VPS
-    v4.2.x : WireGuard (4th protocol)
-    v4.3.0 : AmneziaWG 2.0 (5th protocol) + router TLS link
-    v4.4.0 : sing-box Reality for routers + TCP/UDP tuning
-    v4.4.1-v4.4.6 : Router screen, DNS fixes, safer tunnels, mktemp
-    v5.0.0 : All of the above in one release
-```
-
-> 💡 **How to read it:** each line is a release and what it added; v5.0.0 is the sum of everything above it.
-
-## 🔁 VPN device changes and reboots (v5.0.13)
-
-- **Changing one device no longer cuts the others.** Adding, removing or switching off a device (also by its data limit or days) leaves the other users connected on every protocol, and Hysteria2 bytes now count in the data limit. sing-box keeps 16 unused identities loaded for new devices. It still restarts once: on the first update to this version, when those 16 are used up, when a device that was switched off before the last restart is renewed, and when ports, the SNI, keys, certificates or the program change. A removed device may stay connected to sing-box until the next restart, but nothing it asks for reaches the internet.
-- **Check a reboot:** `sudo bash scripts/reboot-check.sh save` before, `sudo bash scripts/reboot-check.sh compare` after. It lists what did not come back (network card, kernel settings, modules, each VPS with its services, tunnels, ports and NAT) and changes nothing.
-
 ## ✨ What's new in v4.4.0
 
 - **sing-box Reality for weak routers:** every VPN gets a sixth protocol, a second VLESS+Reality server run by sing-box (v1.14.8, pinned and sha256-checked). It uses the same devices, UUIDs, Reality keys, short id and SNI as the Xray Reality, so nothing changes for existing devices except one more link, `...-REALITY-ROUTER` (fp=randomized). Xray's Reality always picks AES-GCM, which is slow on router CPUs without AES (MT7621: 36 Mbps); sing-box picks ChaCha20 for such a client (60 Mbps measured). Routers need **sing-box 1.14.8 or newer**.
@@ -95,16 +105,7 @@ timeline
 - **Hysteria2 uses BBR** (`ignoreClientBandwidth`) instead of Brutal: measured on a router, Brutal gave 2-4 Mbps and BBR 15.
 - **TCP and UDP tuning:** the host gets 16 MB `rmem_max`/`wmem_max`, `tcp_rmem`/`tcp_wmem` max and the `fq` queue (old values are recorded in `/opt/vpsforge/.pre_install/sysctl.orig` and `vpsforge uninstall` restores them); each VPN VPS gets TCP BBR and the same buffers (BBR is per network namespace). WireGuard and AmneziaWG server interfaces use MTU 1340, like the client configs. The VLESS+TLS certificate was already ECDSA P-256.
 
-## 🛜 Router settings (OpenWrt)
-
-VPSForge never touches the router; these are the settings that measured best on a MT7621 router (OpenWrt 25.12), for the person who sets it up:
-- **Best protocol: AmneziaWG 2.0** (about 150 Mbps both ways), with **MTU 1340**.
-- **sing-box 1.14.8 mipsle-softfloat** with `GOGC=200` for the `-REALITY-ROUTER` link (about 33/60 Mbps) or the `-TLS-ROUTER` link (30/55); the other links (`-REALITY`, `-TLS`) pick AES and give about 18/36.
-- **BBR + fq** (`net.ipv4.tcp_congestion_control=bbr`, `net.core.default_qdisc=fq`), **software flow offloading** on, **`packet_steering=1`** and **irqbalance**.
-- Hysteria2 and smux/h2mux are slower on the router; do not use them there.
-
-<details>
-<summary><b>📜 Older releases (v4.3.0 down to v2.0.0): click to open</b></summary>
+> Since then: the `-REALITY-ROUTER` link uses `fp=chrome` (v5.0.7), and a sixth link, `-TLS-VISION-ROUTER`, was added.
 
 ## ✨ What's new in v4.3.0
 
@@ -417,7 +418,7 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
 
 ## 📑 Table of Contents
 
-<details open>
+<details>
 <summary><b>Full list of sections</b></summary>
 
 1. [🚀 Quick Installation & Setup](#1--quick-installation--setup)
@@ -425,7 +426,7 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
 3. [🌐 Network Topology & Inter-VPS Isolation](#3--network-topology--inter-vps-isolation)
 4. [🧭 Main Dashboard & Navigation Map](#4--main-dashboard--navigation-map)
 5. [🔄 Container Lifecycle & Multi-Selection Engine](#5--container-lifecycle--multi-selection-engine)
-6. [🛠️ Feature-by-Feature Deep Dive with Flowcharts](#6-️-feature-by-feature-deep-dive-with-flowcharts)
+6. [🛠️ Feature-by-Feature Guide with Pictures](#6-️-feature-by-feature-guide-with-pictures)
    - [6.1 VPS Creation Wizard (Menu 1)](#61-vps-creation-wizard-menu-1)
    - [6.2 VPS Deletion & Resource Cleanup (Menu 2)](#62-vps-deletion--resource-cleanup-menu-2)
    - [6.3 Container Reinstall & State Preservation (Menu 6)](#63-container-reinstall--state-preservation-menu-6)
@@ -433,12 +434,13 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
    - [6.5 Port Forwarding & Conflict Detection (Menu 11)](#65-port-forwarding--conflict-detection-menu-11)
    - [6.6 Domain Reverse Proxy & Auto-SSL via Caddy (Menu 12)](#66-domain-reverse-proxy--auto-ssl-via-caddy-menu-12)
    - [6.6b Sites from MY computer: reverse tunnels (Menu 12 > 4)](#66b-sites-from-my-computer-reverse-tunnels-menu-12--4)
-   - [6.6c VPN: Xray VLESS + Reality (Menu 12 > 5)](#66c-vpn-xray-vless--reality-menu-12--5)
+   - [6.6c VPN (Menu 12 > 5)](#66c-vpn-menu-12--5)
    - [6.7 Snapshots & Compressed Backups (Menu 13)](#67-snapshots--compressed-backups-menu-13)
+   - [6.8 Settings, updates and uninstall (Menu 14)](#68-settings-updates-and-uninstall-menu-14)
 7. [⚙️ Engineering Secrets & Core Algorithms](#7-️-engineering-secrets--core-algorithms)
-   - [7.1 BTRFS Copy-on-Write & Instant Snapshots](#71-btrfs-copy-on-write--instant-snapshots)
+   - [7.1 Copy-on-Write & Instant Snapshots](#71-copy-on-write--instant-snapshots)
    - [7.2 Automated Live Storage Migration](#72-automated-live-storage-migration)
-   - [7.3 Network Traffic Quota Daemon & TC Throttling](#73-network-traffic-quota-daemon--tc-throttling)
+   - [7.3 Monthly Traffic Quotas & Throttling](#73-monthly-traffic-quotas--throttling)
    - [7.4 SSH 1-Click Repair & Native LXC Container Architecture](#74-ssh-1-click-repair--native-lxc-container-architecture)
    - [7.5 In-Place Auto-Update & Version Switcher](#75-in-place-auto-update--version-switcher)
 8. [📂 Project File Directory & Module Structure](#8--project-file-directory--module-structure)
@@ -453,26 +455,14 @@ v3.0.0 gathers every change since v2.1.26 (v2.1.27 - v2.1.35): a full code revie
 
 ## 1. 🚀 Quick Installation & Setup
 
-> 💡 **What happens:** the installer checks it runs as root, installs the few packages it needs, puts VPSForge in `/opt/vpsforge`, adds the `vpsforge` command, then checks the kernel, Incus, the `incusbr0` bridge and the BTRFS pool before opening the dashboard. Running it again is safe.
+> 💡 **What happens:** the installer needs root. It installs `curl` and `git`, puts VPSForge in `/opt/vpsforge` and adds the `vpsforge` command. The **first time you open `vpsforge`** it installs Incus and the other packages, creates the `incusbr0` bridge and the storage pool (ZFS, else BTRFS), then opens the dashboard. Running the installer again is safe.
 
-```mermaid
-flowchart TD
-    Start["User runs curl install.sh"] --> CheckRoot{"Is Root / Sudo?"}
-    CheckRoot -->|No| FailExit["Abort with error"]
-    CheckRoot -->|Yes| InstallPkgs["Install packages: curl, git, python3, btrfs-progs, iptables"]
-    InstallPkgs --> CloneRepo["Clone VPSForge repo into /opt/vpsforge"]
-    CloneRepo --> CreateSymlinks["Create CLI symlinks: /usr/local/bin/vpsforge & vpsforge-update"]
-    CreateSymlinks --> LaunchSetup["Execute ensure_setup.sh"]
-    LaunchSetup --> KernelCheck["Run compat_check.sh: FUSE, cgroups v2, OverlayFS, IP Forwarding"]
-    KernelCheck --> IncusInit["Verify / Initialize Incus Daemon & incusbr0 Bridge"]
-    IncusInit --> BtrfsPool["Setup / Verify BTRFS Default Storage Pool (25GiB default.img)"]
-    BtrfsPool --> ProfileRoot["Bind default storage pool to default profile root disk"]
-    ProfileRoot --> Ready["Open Interactive VPSForge Terminal Dashboard"]
-```
+<p align="center"><img src="docs/assets/demos/install.gif" alt="Installing VPSForge with one line" width="100%" /></p>
 
 ### One-Line Quick Install (Recommended)
 ```bash
 curl -sSL https://raw.githubusercontent.com/ahmadElsharawy/VPSForge/main/install.sh | sudo bash
+sudo vpsforge
 ```
 
 ### Manual Installation
@@ -482,26 +472,59 @@ cd VPSForge
 sudo bash install.sh
 ```
 
+### Ports to open at your cloud provider
+VPSForge opens ports on the server. Oracle, Google, AWS and others also have their **own** firewall, and you open these there yourself:
+
+| For | Ports |
+|---|---|
+| SSH of each VPS | TCP `9001`, `9002`, ... (`9000 + N`) |
+| Websites | TCP `80` and `443` |
+| A port forward or a tunnel without a domain | the port you chose |
+| A VPN | the ports printed at the end of the VPN wizard |
+
 ### Version Update & Rollback
 ```bash
-vpsforge update          # Upgrade to latest release / origin/main
-vpsforge update v1.0.1   # Switch to specific release tag
-vpsforge update --list   # List all available releases
-vpsforge update --check  # Check update and synchronization status
-vpsforge-update          # CLI alias wrapper
+vpsforge update          # Update to the latest release (origin/main)
+vpsforge update v5.0.16  # Switch to a tagged release
+vpsforge update --list   # List all releases
+vpsforge update --check  # Is there something newer?
+vpsforge-update          # The same as "vpsforge update"
 ```
+
+<p align="center"><img src="docs/assets/screens/cli-update-check.png" alt="vpsforge update --check says the server is up to date" width="693" /></p>
+
+<details>
+<summary><b>🔎 The installation as a flowchart</b></summary>
+
+```mermaid
+flowchart TD
+    Start["curl install.sh | sudo bash"] --> CheckRoot{"Root?"}
+    CheckRoot -->|No| FailExit["Stops with a message"]
+    CheckRoot -->|Yes| Record["Records how the server looks now (used by uninstall)"]
+    Record --> InstallPkgs["Installs curl and git"]
+    InstallPkgs --> CloneRepo["Puts VPSForge in /opt/vpsforge"]
+    CloneRepo --> Links["Adds the commands vpsforge and vpsforge-update"]
+    Links --> First["First run of vpsforge"]
+    First --> Pkgs["Installs Incus, iptables, zstd, ZFS / BTRFS tools"]
+    Pkgs --> Bridge["Creates the bridge incusbr0"]
+    Bridge --> Pool["Creates the storage pool: ZFS, else BTRFS, else a plain folder (70% of the free disk)"]
+    Pool --> Kernel["Checks the kernel and sets network tuning, swap and firewall rules"]
+    Kernel --> Ready["Opens the dashboard"]
+```
+
+</details>
 
 ---
 
 ## 2. 🖥️ System Architecture Overview
 
-VPSForge operates as a high-performance terminal control plane sitting on top of Linux kernel features and system daemons:
+VPSForge is a set of Bash scripts that drives tools Linux already has:
 
 ```mermaid
 graph TD
     subgraph UI_Layer["Terminal Interface Layer"]
         CLI["CLI Commands (vpsforge start, stop, list, etc.)"]
-        Dash["Interactive Terminal Dashboard (ncurses-style)"]
+        Dash["Interactive Terminal Dashboard (numbered menus)"]
         Helper["Python Performance Aggregator (dashboard_helper.py)"]
     end
 
@@ -509,16 +532,17 @@ graph TD
         Lifecycle["VPS Lifecycle Manager (create, delete, reinstall)"]
         Firewall["Firewall & NAT Manager (iptables rules & persistence)"]
         ProxyMgr["Reverse Proxy Manager (Caddyfile generator)"]
-        QuotaMgr["Traffic Quota & Rate Limiter (tc & cron)"]
-        SnapMgr["Backup & Snapshot Manager (BTRFS CoW & tar.gz)"]
+        QuotaMgr["Monthly Traffic Quotas (cron, every 5 minutes)"]
+        VpnMgr["VPN & Tunnel Manager (Xray, sing-box, Hysteria2, WireGuard)"]
+        SnapMgr["Backup & Snapshot Manager (copy-on-write & .tar)"]
     end
 
     subgraph Linux_Kernel_Daemons["Underlying Linux Daemons & Kernel Subsystems"]
         Incus["Incus Container Daemon (lxc/incus)"]
         Cgroup["Linux cgroups v2 (RAM & CPU throttling)"]
-        TC["Linux Traffic Control tc (Bandwidth shaping)"]
-        IPT["Linux netfilter / iptables (Port forwarding & accounting)"]
-        BTRFS["BTRFS Filesystem (Copy-on-Write instant snapshots)"]
+        TC["Incus network limits (bandwidth)"]
+        IPT["iptables (port forwarding & isolation)"]
+        BTRFS["ZFS or BTRFS (copy-on-write, instant snapshots)"]
         Caddy["Caddy Web Server (Automated Let's Encrypt SSL)"]
     end
 
@@ -532,37 +556,38 @@ graph TD
 
 ## 3. 🌐 Network Topology & Inter-VPS Isolation
 
-Every container is assigned a static internal IPv4 address on the isolated subnet `10.135.30.0/24` with dedicated NAT routing for SSH (`9000 + N`) and custom services:
+Each VPS gets a fixed address on a private network (Incus picks the network; the examples here use `10.135.30.0/24`). VPS number `N` gets the address `.99 + N` and the SSH port `9000 + N`, so the first one is `10.135.30.100` on port `9001`.
 
-```mermaid
-graph TD
-    subgraph Host_Node["Host Server (Public IP: 203.0.113.10)"]
-        HostNIC["Physical Interface (eth0 / ens3)"] --> IPTables["Host iptables NAT & Filtering Engine"]
-        
-        IPTables -->|Port 9001| DNAT_SSH1["DNAT: 10.135.30.101:22"]
-        IPTables -->|Port 9002| DNAT_SSH2["DNAT: 10.135.30.102:22"]
-        IPTables -->|Port 80/443| CaddyEngine["Caddy Reverse Proxy"]
-        IPTables -->|Port 8080| DNAT_CUSTOM["DNAT: 10.135.30.102:80"]
+<p align="center"><img src="docs/assets/diagrams/traffic.svg" alt="How traffic from the internet reaches each VPS" width="100%" /></p>
 
-        CaddyEngine --> Bridge["Incus Virtual Bridge: incusbr0 (10.135.30.1/24)"]
-        DNAT_SSH1 --> Bridge
-        DNAT_SSH2 --> Bridge
-        DNAT_CUSTOM --> Bridge
+> 💡 **How to read it:** every packet lands on your server first. iptables sends SSH and forwarded ports to the right VPS, Caddy answers HTTPS for your domains, and the VPN ports go to the VPS that carries the VPN.
 
-        Bridge -->|veth_vps1| GUEST1["VPS 1: vps1 (10.135.30.101)"]
-        Bridge -->|veth_vps2| GUEST2["VPS 2: vps2 (10.135.30.102)"]
+### VPSs cannot reach each other
 
-        subgraph Firewall_Isolation["L2/L3 Inter-VPS Firewall"]
-            GUEST1 <-.->|Blocked Inter-Container Traffic| GUEST2
-        end
-    end
-```
+<p align="center"><img src="docs/assets/diagrams/isolation.svg" alt="Traffic between two VPSs is dropped, the internet is allowed" width="100%" /></p>
+
+Here is the same thing from inside `web1`: the internet works, `db1` does not answer, and the VPS sees only its own RAM and cores.
+
+<p align="center"><img src="docs/assets/demos/isolation.gif" alt="A VPS reaches the internet but not another VPS" width="656" /></p>
 
 ---
 
 ## 4. 🧭 Main Dashboard & Navigation Map
 
-> 💡 **The map:** every number is a main-menu entry; sub-menus (like 12 > 5 for VPN) are shown under their parent. Most entries accept many VPSs at once (see the selection parser below).
+Run `sudo vpsforge` to open it. The top table is your server, the second one is your VPSs, and below them is the menu. Type a number and press Enter.
+
+<p align="center"><img src="docs/assets/screens/dashboard.png" alt="The main dashboard with four VPSs" width="100%" /></p>
+
+| Column | How to read it | Example |
+|---|---|---|
+| **RAM** | in use / limit of this VPS / the whole server | `78MB / 3072MB / 16087MB` |
+| **CPU** | cores of this VPS / cores left / cores of the server | `1 / 3 / 4 Cores` |
+| **DISK** | in use / limit / the whole server | `0.5GB / 10GB / 67.8GB` |
+| **NETWORK_IO** | speed, then ↓ downloaded and ↑ uploaded with their monthly limit | `10000M [↓1.8M/500G ↑81K/500G]` |
+| **PORT** | the SSH port on your server | `9001` |
+
+<details>
+<summary><b>🗺️ The whole menu as a map</b></summary>
 
 ```mermaid
 graph LR
@@ -580,12 +605,12 @@ graph LR
     Main --> M12["12) Domains & Reverse Proxy"]
     Main --> M13["13) Snapshots & Backups"]
     Main --> M14["14) Settings & Updates"]
-    Main --> M15["0) Exit"]
+    Main --> M15["15) Exit"]
 
     M12 --> D1["Add a domain / My domains"]
     M12 --> D2["Cloudflare real visitor IP"]
     M12 --> D3["Sites from MY computer (reverse tunnels)"]
-    M12 --> D4["VPN (Xray VLESS + Reality)"]
+    M12 --> D4["VPN"]
 
     M7 --> E1["RAM / CPU / Disk Limits"]
     M7 --> E2["Bandwidth & Traffic Quota"]
@@ -594,205 +619,233 @@ graph LR
     M7 --> E5["Reinstall & Change OS"]
 
     M13 --> S1["Instant Snapshot (Create/Restore/Delete)"]
-    M13 --> S2["Full Backup (Export/Import/Inspect .tar.gz)"]
+    M13 --> S2["Full Backup (Export/Import/Inspect .tar)"]
+    M13 --> S3["Clone a VPS"]
+
+    M14 --> T1["Auto refresh / auto start"]
+    M14 --> T2["Repair connection"]
+    M14 --> T3["Update / change version"]
+    M14 --> T4["Uninstall / move to ZFS"]
 ```
+
+
+</details>
 
 ---
 
 ## 5. 🔄 Container Lifecycle & Multi-Selection Engine
 
-### Container Lifecycle State Machine
+### Pick one VPS or many
+Every menu that works on VPSs takes the same answers:
+
+| You type | It picks |
+|---|---|
+| `2` | the second one in the list |
+| `1,3` or `1 3` | several |
+| `1-3` | a range |
+| `web1` | by name |
+| `web1,3-5` | a mix |
+| `A` or `all` | every VPS |
+
+<p align="center"><img src="docs/assets/screens/power-select.png" alt="Stopping two VPSs at once by name" width="701" /></p>
+
+### Stop and start (menus 3, 4 and 5)
+
+<p align="center"><img src="docs/assets/demos/stop-start.gif" alt="Two VPSs are stopped, then started again" width="100%" /></p>
+
+<details>
+<summary><b>🔎 The life of a VPS as a diagram</b></summary>
+
 ```mermaid
 stateDiagram-v2
-    [*] --> Stopped : Created / Initialized
-    Stopped --> Starting : vpsforge start
-    Starting --> Running : Booted & Static IP Bound
-    Running --> Stopping : vpsforge stop
-    Stopping --> Stopped : Clean Shutdown
-    Running --> Rebooting : vpsforge restart
-    Rebooting --> Running : Restarted
-    Running --> Throttled : Traffic Quota Exceeded (tc 1Mbit)
-    Throttled --> Running : Limit Raised / Reset
-    Running --> Reinstalling : vpsforge reinstall
-    Reinstalling --> Running : Rootfs Wiped & Config Restored
-    Stopped --> Deleted : vpsforge delete
+    [*] --> Running : 1) Add
+    Running --> Stopped : 4) Stop
+    Stopped --> Running : 3) Start
+    Running --> Running : 5) Restart
+    Running --> Throttled : monthly GB used up (1 Mbit)
+    Throttled --> Running : new month or higher limit
+    Running --> Reinstalling : 6) Reinstall
+    Reinstalling --> Running : clean OS, same IP, port, limits and login
+    Running --> Deleted : 2) Delete
+    Stopped --> Deleted : 2) Delete
     Deleted --> [*]
 ```
 
-### Universal Selection Parser Flowchart
-Any command or menu supports multi-input strings (e.g., `1-3,5,vps7,A`):
-
-```mermaid
-flowchart TD
-    Input["Raw User Input (e.g. 1-3,5,vps7,A)"] --> CheckAll{"Is input == 'A' or 'all'?"}
-    CheckAll -->|Yes| AllTargets["Select all available containers"]
-    CheckAll -->|No| SplitTokens["Split by comma ',' or space ' '"]
-    SplitTokens --> ProcessToken["For each token:"]
-    
-    ProcessToken --> CheckRange{"Contains dash '-' (e.g. 1-3)?"}
-    CheckRange -->|Yes| ExpandRange["Expand numeric range: 1, 2, 3"]
-    CheckRange -->|No| CheckNumeric{"Is token an integer ID?"}
-    
-    CheckNumeric -->|Yes| MapNum["Lookup container by index"]
-    CheckNumeric -->|No| MapName["Lookup container by name"]
-    
-    ExpandRange --> Deduplicate["Deduplicate target list"]
-    MapNum --> Deduplicate
-    MapName --> Deduplicate
-    Deduplicate --> FinalExecution["Execute batch operation on resolved targets"]
-```
+</details>
 
 ---
 
-## 6. 🛠️ Feature-by-Feature Deep Dive with Flowcharts
+## 6. 🛠️ Feature-by-Feature Guide with Pictures
 
 ### 6.1 VPS Creation Wizard (Menu 1)
 
-> 💡 **The wizard:** asks how many VPSs, then for each one picks a free name, an OS image and resources, writes a static network config into the VPS before its first boot and opens its SSH port on the host.
+<p align="center"><img src="docs/assets/diagrams/create.svg" alt="The six steps of creating a VPS" width="100%" /></p>
 
-```mermaid
-flowchart TD
-    StartCreate["Start VPS Creation"] --> PromptCount["Enter number of containers to create (Bulk support)"]
-    PromptCount --> LoopVPS["For each container:"]
-    LoopVPS --> AutoName["Generate unique name: vps1, vps2, ..."]
-    AutoName --> FetchImages["Query Incus remote images:ubuntu and parse aliases"]
-    FetchImages --> SelectImage["Choose OS: 24.04 (noble), 22.04 (jammy), cloud-init, etc."]
-    SelectImage --> ResourcePrompt["Specify RAM (MB), CPU Cores, Disk (GB), Network Speed (Mbps)"]
-    ResourcePrompt --> QuotaPrompt["Specify Download/Upload Data Quota (GB)"]
-    QuotaPrompt --> UserPrompt["Specify Default Username & Password (or generate secure random)"]
-    UserPrompt --> IncusLaunch["Execute: incus launch image container --no-profiles"]
-    IncusLaunch --> SetCgroups["Apply RAM, CPU, Disk limits via incus config"]
-    SetCgroups --> InjectNetplan["Write static Netplan YAML to guest rootfs"]
-    InjectNetplan --> ConfigureSSH["Inject SSH keys and root password"]
-    ConfigureSSH --> AddIPTables["Create iptables NAT rules for SSH port (9000+N)"]
-    AddIPTables --> AddQuotaRules["Add iptables FORWARD quota tracking rules"]
-    AddQuotaRules --> BootVerify["Boot container & verify ping/SSH connectivity"]
-    BootVerify --> SuccessSummary["Print credentials summary table"]
-```
+<p align="center"><img src="docs/assets/demos/create-vps.gif" alt="Creating a VPS from the first question to the dashboard" width="100%" /></p>
+
+**1. How many, the name and the system.** You can create several at once, with the same settings or different ones.
+
+<p align="center"><img src="docs/assets/screens/create-os.png" alt="Choosing the operating system" width="693" /></p>
+
+**2. RAM, CPU, disk, speed and monthly GB.** Each one is *Unlimited* or a limit. The CPU cap (70% by default) keeps one busy VPS from taking the whole server.
+
+<p align="center"><img src="docs/assets/screens/create-cpu.png" alt="Setting the RAM limit and the CPU cap" width="693" /></p>
+
+**3. Check and confirm.** Nothing is created before this screen.
+
+<p align="center"><img src="docs/assets/screens/create-summary.png" alt="The summary before creating" width="693" /></p>
+
+**4. Done.** The last line is the command to log in.
+
+<p align="center"><img src="docs/assets/screens/create-done.png" alt="The VPS is ready" width="693" /></p>
+
+> 🔐 **Change the password.** A new VPS starts with user `root` and password `root`. Change it right after the first login with `passwd`, or from the menu: **7 > 8**.
+
+If creating fails or you press Ctrl-C, everything it had reserved (disk, IP, port and firewall rules) is removed again.
+
+**See the login again (menu 10):**
+
+<p align="center"><img src="docs/assets/screens/connection.png" alt="Connection details of a VPS" width="693" /></p>
+
+**Everything about one VPS (menu 8):**
+
+<p align="center"><img src="docs/assets/screens/details.png" alt="The details screen of a VPS" width="693" /></p>
 
 ---
 
 ### 6.2 VPS Deletion & Resource Cleanup (Menu 2)
 
-> 💡 **Nothing is left behind:** after you confirm, the VPS is stopped and every trace on the host goes with it: snapshots, NAT and quota rules, Caddy domains, then the container itself.
+Pick the VPSs, then type `DELETE` in capitals. The VPS goes with its snapshots, port forwards, domains, VPN and firewall rules. If it has backups, you are asked whether to delete them too. The freed space returns to your server's disk.
 
-```mermaid
-flowchart TD
-    StartDel["Select Container(s) to Delete"] --> Confirm["Confirm Deletion [y/N]"]
-    Confirm -->|No| Abort["Cancel Operation"]
-    Confirm -->|Yes| StopGuest["Force Stop Container: incus stop name --force"]
-    StopGuest --> DelSnapshots["Delete all container BTRFS snapshots"]
-    DelSnapshots --> ReleaseNAT["Delete Host iptables PREROUTING & FORWARD NAT rules"]
-    ReleaseNAT --> ReleaseQuota["Delete iptables FORWARD quota tracking rules"]
-    ReleaseQuota --> DelCaddy["Remove /etc/caddy/vpsforge/domain.conf & Reload Caddy"]
-    DelCaddy --> RemoveIncus["Delete Instance from Incus storage pool"]
-    RemoveIncus --> ReclaimStorage["BTRFS CoW space reclaimed immediately"]
-```
+<p align="center"><img src="docs/assets/demos/delete.gif" alt="Deleting a VPS" width="100%" /></p>
 
 ---
 
 ### 6.3 Container Reinstall & State Preservation (Menu 6)
-Reinstall wipes the OS completely while guaranteeing zero metadata loss:
+
+Reinstall wipes the system and gives you a clean one. The files inside are **erased**; the IP, SSH port, limits and login stay. Type `REINSTALL` to confirm, or `0` to cancel. To change to another system, use **7 > 12**.
+
+<p align="center"><img src="docs/assets/screens/reinstall-ask.png" alt="Reinstall asks you to type REINSTALL" width="701" /></p>
+
+<details>
+<summary><b>🔎 The steps as a flowchart</b></summary>
 
 ```mermaid
 flowchart TD
-    ReinstallReq["Reinstall VPS Requested"] --> DumpState["Extract metadata: IP, SSH Port, RAM, CPU, Disk, Quota, Pass, SSH Keys"]
-    DumpState --> DestroyOld["Destroy existing rootfs: incus delete name --force"]
-    DestroyOld --> ProvisionClean["Launch fresh container from selected OS image"]
-    ProvisionClean --> RestoreLimits["Re-apply saved RAM, CPU cores, Disk, Network speed"]
-    RestoreLimits --> ReapplyNet["Write saved static IP and Gateway into guest rootfs"]
-    ReapplyNet --> RestoreAuth["Re-inject saved root password and /root/.ssh/authorized_keys"]
-    RestoreAuth --> RestoreNAT["Rebuild host iptables NAT rules"]
-    RestoreNAT --> ReadyReinstall["VPS online with fresh OS and identical connection parameters"]
+    A["You type REINSTALL"] --> B["Remembers the IP, SSH port, RAM, CPU, disk, monthly GB and login"]
+    B --> C["Sets the old VPS aside"]
+    C --> D["Creates a clean VPS from the chosen system"]
+    D --> E["Puts the settings back"]
+    E --> F{"Did it work?"}
+    F -->|Yes| G["The old one is removed"]
+    F -->|No| H["The old one comes back"]
 ```
+
+</details>
 
 ---
 
 ### 6.4 Resource Tuning & Live Modifications (Menu 7)
-Modify any hardware resource without reinstalling:
 
-```mermaid
-flowchart LR
-    EditMenu["Edit VPS Submenu"] --> RAM["1. RAM Limit: incus config set limits.memory"]
-    EditMenu --> CPU["2. CPU Cores: incus config set limits.cpu"]
-    EditMenu --> DISK["3. Disk Quota: incus config device set root size"]
-    EditMenu --> SPEED["4. Network Speed: incus config device set eth0 limits.max"]
-    EditMenu --> QUOTA["5. Traffic Data Quotas (Rx/Tx GB)"]
-    EditMenu --> PORT["6. Change SSH Port (Updates iptables NAT)"]
-    EditMenu --> CRED["7/8. Change Username / Password inside guest"]
-    EditMenu --> SWAP["11. Swap IP and Port between 2 containers"]
-```
+RAM, CPU, disk and speed change **while the VPS runs**, for one VPS or for several at once.
+
+<p align="center"><img src="docs/assets/screens/edit-menu.png" alt="The edit menu" width="693" /></p>
+
+Here `web1` gets 3 GB of RAM, and `free -m` inside it shows the new size straight away (menu 9 opens the shell):
+
+<p align="center"><img src="docs/assets/demos/change-ram-live.gif" alt="Changing the RAM of a running VPS and checking it in its shell" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/screens/shell-ram.png" alt="free -m inside the VPS shows the new RAM" width="701" /></p>
 
 ---
 
 ### 6.5 Port Forwarding & Conflict Detection (Menu 11)
 
-> 💡 **Safe forwards:** a host port is checked first; if anything already uses it the forward is refused, otherwise a DNAT rule is added and saved so it survives a reboot.
+<p align="center"><img src="docs/assets/diagrams/ports.svg" alt="Ports of the server going to different VPSs" width="100%" /></p>
 
-```mermaid
-sequenceDiagram
-    actor Admin as Administrator
-    participant Dashboard as VPSForge Dashboard
-    participant Validator as Port Conflict Validator
-    participant HostIPT as Host iptables (NAT)
-    participant Guest as Container (vps1)
+**Add a rule in 5 questions:** which VPS, the port on your server, the port inside the VPS, TCP or UDP, and which address accepts connections (`0.0.0.0` is everywhere).
 
-    Admin->>Dashboard: Add Port Forward (Host: 8080 -> vps1: 80, TCP)
-    Dashboard->>Validator: Check if host port 8080 is in use
-    alt Port in use
-        Validator-->>Dashboard: Conflict Error (Port already bound)
-        Dashboard-->>Admin: Display error and abort
-    else Port available
-        Validator-->>Dashboard: Port valid & clear
-        Dashboard->>HostIPT: iptables -t nat -A PREROUTING -p tcp --dport 8080 -j DNAT --to 10.135.30.101:80
-        Dashboard->>HostIPT: iptables -A FORWARD -p tcp -d 10.135.30.101 --dport 80 -j ACCEPT
-        Dashboard->>Dashboard: Save rule to /opt/vpsforge/port-forwards.conf
-        Dashboard-->>Admin: Port forward active & persistent across reboots!
-    end
-```
+<p align="center"><img src="docs/assets/demos/port-forward.gif" alt="Adding a port forward from 8080 to web1 port 3000" width="713" /></p>
+
+**All rules in one list.** The SSH port of each VPS is there too.
+
+<p align="center"><img src="docs/assets/screens/ports-menu.png" alt="The list of port forwards" width="817" /></p>
+
+**A port that is already taken is caught before it does harm.** Here port 443 belongs to Caddy, so VPSForge warns and asks:
+
+<p align="center"><img src="docs/assets/screens/ports-conflict.png" alt="Warning: port 443 is already used by Caddy" width="100%" /></p>
+
+**What is really open right now** (choice 5) reads the live firewall:
+
+<p align="center"><img src="docs/assets/screens/ports-nat.png" alt="Active NAT rules" width="100%" /></p>
 
 ---
 
 ### 6.6 Domain Reverse Proxy & Auto-SSL via Caddy (Menu 12)
 
-> 💡 **From domain to VPS:** point the domain's DNS A-record at the host; Caddy gets a free certificate the first time and then forwards each HTTPS request to the VPS that owns the domain.
+<p align="center"><img src="docs/assets/diagrams/https.svg" alt="A visitor reaches an app in a VPS over HTTPS" width="100%" /></p>
 
-```mermaid
-flowchart TD
-    ClientReq["External Client HTTPS Request: https://app.example.com"] --> DNS["DNS A-Record points to Host Public IP"]
-    DNS --> CaddyPort["Caddy listening on Ports 80 & 443"]
-    CaddyPort --> AutoSSL{"Has valid SSL Cert?"}
-    AutoSSL -->|No| ACME["Request Free SSL from Let's Encrypt / ZeroSSL (Automatic)"]
-    ACME --> InstallCert["Install & Cache Certificate in memory"]
-    AutoSSL -->|Yes| ReadCaddyfile["Read /etc/caddy/vpsforge/app.example.com.conf"]
-    InstallCert --> ReadCaddyfile
-    ReadCaddyfile --> TrustCF["Trust Cloudflare Proxy IPs & Extract Real Client IP"]
-    TrustCF --> ProxyPass["Reverse Proxy to Guest: 10.135.30.101:3000"]
-    ProxyPass --> GuestApp["Container Web App receives request with authentic Client IP"]
-```
+<p align="center"><img src="docs/assets/screens/domains-menu.png" alt="The domains menu" width="100%" /></p>
+
+**Give an app a domain:**
+1. At your domain provider, make an **A record** that points the domain to your server's IP.
+2. In VPSForge: **12 > 1**, pick the VPS and the port. Ports with an app listening on them are found for you.
+3. Type the domain, and choose the whole domain or one folder such as `/api`.
+
+<p align="center"><img src="docs/assets/demos/add-domain.gif" alt="Adding a domain to an app in web1" width="821" /></p>
+
+VPSForge then tests the four things that usually go wrong:
+
+<p align="center"><img src="docs/assets/screens/domain-check.png" alt="The four checks after adding a domain" width="100%" /></p>
+
+**From a visitor's side:** first the forwarded port, then the domain.
+
+<p align="center"><img src="docs/assets/demos/visitor.gif" alt="A visitor opens the forwarded port and the domain" width="385" /></p>
+
+**Later:** **12 > 2** lists your domains. Pick one to test it, remove it or edit its config.
+
+<p align="center"><img src="docs/assets/screens/domains-list.png" alt="The list of domains" width="693" /></p>
+
+<p align="center"><img src="docs/assets/screens/domain-actions.png" alt="What you can do with a domain" width="693" /></p>
+
+**Cloudflare:** with the orange cloud on, apps see Cloudflare's address instead of the visitor's. **12 > 3** passes on the real one.
+
+<p align="center"><img src="docs/assets/screens/cloudflare.png" alt="Cloudflare real IP setup" width="693" /></p>
 
 ---
 
 ### 6.6b Sites from MY computer: reverse tunnels (Menu 12 > 4)
-Your PC has no public address and the router blocks incoming connections. A reverse tunnel solves it: the PC opens a connection **out** to a VPS (allowed everywhere), and the server sends visitors back through it.
 
-```mermaid
-flowchart LR
-    Visitor["Visitor on the internet"] -->|"http://SERVER-IP:5789"| Host["Main server: port forward (menu 11)"]
-    Host --> VPS["Your VPS: tunnel port 5789"]
-    PC["Your PC: site on port 5789"] -->|"ssh -R, opened from the PC"| VPS
-    VPS -.->|"same connection"| PC
-```
+Your PC has no public address and the home router blocks incoming connections. The tunnel turns it around: the PC opens a connection **out** to a VPS, and visitors come back through it.
 
-**Steps (menu 12 > 4 > Add a tunnel):** choose the VPS, the port to open on the VPS and the port of your site on the PC, then either a **domain** (HTTPS by Caddy) or a **public port** on the server. Then pick your computer:
+<p align="center"><img src="docs/assets/diagrams/tunnel.svg" alt="A site on a home PC reached through the server" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/screens/tunnels-menu.png" alt="The tunnels menu" width="693" /></p>
+
+**1. Make the tunnel.** Choose the VPS, the port on it, the port of your site on the PC, and a **domain** (HTTPS) or a **public port**.
+
+<p align="center"><img src="docs/assets/demos/tunnel-add.gif" alt="Adding a tunnel with a domain" width="735" /></p>
+
+**2. Connect your computer.** Choose what runs your site:
 
 | Choice | What you get |
 |---|---|
-| Windows | One line + a password. Paste it once in PowerShell: it installs the key, a hidden auto-start task and a desktop icon (window with On / Off / Delete and the current state). |
-| Linux / macOS | A one-line loop that reconnects by itself. |
-| More | Try once, create a **new key** (takes access back), or remove a Windows setup. |
+| **Windows** | One line and a password. Paste it once in PowerShell: it saves the key, adds a hidden auto-start task and a desktop icon with On / Off / Delete. |
+| **Linux / macOS / OpenWrt** | One line. It saves the key and keeps the tunnel running by itself (systemd, launchd or procd). |
+| **More** | Try it once, make a **new key** (takes the access back), or remove a setup. |
+| **Show settings** | Host, port, user, key: for a router or your own script. |
 
-**Which address of your PC?** On Windows the name `localhost` can mean `127.0.0.1` (IPv4) or `::1` (IPv6), and a site that listens on only one of them is unreachable through the other. The Windows setup script therefore checks, before every connection, which of the two your site answers on and forwards to that one (it falls back to `localhost` when the site is not running yet). Tunnels made before v2.1.25 keep the old script: delete the tunnel and add it again.
+<p align="center"><img src="docs/assets/screens/tunnel-linux.png" alt="The one line to paste on Linux or macOS" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/demos/tunnel-connect.gif" alt="Pasting the line on a laptop, then opening the site through its public domain" width="100%" /></p>
+
+**3. Watch it.** *My tunnels* shows whether your PC is connected. Pick one to start, stop, edit or delete it.
+
+<p align="center"><img src="docs/assets/screens/tunnels-list.png" alt="A connected tunnel in the list" width="817" /></p>
+
+<p align="center"><img src="docs/assets/screens/tunnel-actions.png" alt="What you can do with a tunnel" width="693" /></p>
+
+> The password only downloads the setup, and it changes every time the line is shown. Computers that are already connected keep working.
 
 **Who can do what.** The line and password belong to a limited login that exists only for that tunnel port. It cannot open a shell, cannot open any other port and cannot reach other services in the VPS, so it is safe to hand to a friend whose site cannot be exposed otherwise. Cloud firewalls (Oracle VCN, Google VPC) are yours: open the public TCP port there yourself.
 
@@ -804,128 +857,238 @@ flowchart LR
 
 ---
 
-### 6.6c VPN: Xray VLESS + Reality (Menu 12 > 5)
+### 6.6c VPN (Menu 12 > 5)
 
-Turn a VPS into a VPN for your phones and computers. All their internet goes out through the VPS (its IP, its speed), and to anyone watching it looks like a normal HTTPS visit to `www.speedtest.net` (a stranger who connects to the port really gets speedtest.net).
+Turn a VPS into a VPN for your phones, computers and routers. All their internet goes out through the VPS, with its IP and its speed. To anyone watching, the main one (Reality) looks like a normal HTTPS visit to a big website.
 
-**Create (12 > 5 > 1):** pick a running VPS and a public port (default 8443). Open **TCP <port>** (the VPN) and **TCP <port>+1** (the QR page) in your cloud firewall. Xray is downloaded from its official GitHub release (checksum checked) and runs as the `vpsforge-vpn` service inside the VPS.
+<p align="center"><img src="docs/assets/diagrams/vpn.svg" alt="Phones and routers connect to one VPS with several protocols" width="100%" /></p>
 
-**Add a device (12 > 5 > 2):** a name (e.g. `my-phone`), a **data limit in GB** and a **number of days** (0 = unlimited for either). The device is switched off by itself when one runs out (checked every 5 minutes); **Renew (12 > 5 > 4)** gives it new GB / days from today. The overview shows each device's use (`3.2/50 GB`), days left and whether it is in use.
+<p align="center"><img src="docs/assets/screens/vpn-menu.png" alt="The VPN menu" width="701" /></p>
 
-**Connect:** the free apps **v2rayNG** (Android), **Streisand** or **V2Box** (iPhone), **v2rayN** (Windows). Choose one of:
-- **QR page** (easiest): a link like `http://SERVER:8444/<secret>/` that shows the QR code and a *Copy link* button for 10 minutes, then closes (even if a browser keeps a connection open).
-- **QR code** in the terminal, or the `vless://` **link** to paste (*Import from clipboard*).
+#### Create a VPN (12 > 5 > 1)
+Five questions: the VPS, the public port (8443 by default), the website it looks like, whether to add Tailscale, and a last look. Then add your first device.
 
-The app shows the name `<server IP>-<VPS>-<days>-<GB>` by itself, e.g. `203.0.113.10-vps3-30d-50GB` (`unl` = unlimited).
+<p align="center"><img src="docs/assets/demos/vpn-create.gif" alt="Creating a VPN and its first device" width="100%" /></p>
+
+The last step lists **every port the VPN uses**. Open them in your cloud provider's firewall. With port `8443` they were:
+
+| Protocol | Port on the server |
+|---|---|
+| VLESS + Reality | TCP `8443` |
+| VLESS + TLS | TCP `18443` (VPN port + 10000) |
+| QR page and subscription link | TCP `8444` (VPN port + 1) |
+| Hysteria2, WireGuard, AmneziaWG | one UDP port each, the first free one from a tested list |
+| sing-box Reality and TLS + Vision (routers) | one TCP port each, the first free one |
+
+The VPN screen always shows the real ports, together with each device's GB, days left and whether it is in use:
+
+<p align="center"><img src="docs/assets/screens/vpn-overview.png" alt="The VPN screen with one device" width="100%" /></p>
+
+#### Add a device (12 > 5 > 2)
+A name, a **data limit in GB** and a **number of days** (0 is unlimited for both). A device switches itself off when one of them runs out (checked every 5 minutes). **12 > 5 > 4** gives it new GB and days from today.
+
+#### Connect it
+Free apps: **v2rayNG** (Android), **Streisand** or **V2Box** (iPhone), **v2rayN** (Windows), and the WireGuard or AmneziaWG apps.
+
+<p align="center"><img src="docs/assets/screens/vpn-device-menu.png" alt="Seven ways to connect a device" width="100%" /></p>
+
+| Choice | Best for |
+|---|---|
+| **1) QR code** | a phone: scan it in the app |
+| **2) Links** | pasting one protocol by hand |
+| **3) Page with QR** | sending it to someone; the page closes after 10 minutes |
+| **4) Subscription link** | the easiest: add it once, and *Update* always brings the current links and shows the GB and days left |
+| **5) WireGuard / 6) AmneziaWG** | the `.conf` file and its QR code |
+| **7) Router** | everything a router needs in one screen |
+
+<p align="center"><img src="docs/assets/screens/vpn-qr.png" alt="A QR code in the terminal (this one opens the project page)" width="380" /></p>
+
+<p align="center"><sub>The QR code in this picture opens this project's page, not a VPN.</sub></p>
+
+<p align="center"><img src="docs/assets/screens/vpn-subscription.png" alt="The permanent subscription link" width="100%" /></p>
+
+<details>
+<summary><b>🔗 The six links of a device, and which to use</b></summary>
+
+| Link ends in | Protocol | For |
+|---|---|---|
+| `-REALITY` | Xray VLESS + Reality + Vision | phones and computers, the default |
+| `-HY2` | Hysteria2 (UDP) | phones and computers, weak or lossy networks |
+| `-TLS` | Xray VLESS + TLS | apps without Reality |
+| `-TLS-ROUTER` | the same, without a browser fingerprint | routers |
+| `-REALITY-ROUTER` | sing-box Reality | routers with sing-box 1.14.8 or newer |
+| `-TLS-VISION-ROUTER` | sing-box TLS + Vision | routers |
+
+The name starts with the server, the VPS, the days and the GB, for example `203.0.113.10-vpn1-30d-50GB-REALITY`.
+
+<p align="center"><img src="docs/assets/screens/vpn-links.png" alt="The links of one device, with the keys covered" width="100%" /></p>
+
+</details>
+
+<details>
+<summary><b>🛜 The Router screen</b></summary>
+
+<p align="center"><img src="docs/assets/screens/vpn-router.png" alt="AmneziaWG, WireGuard and the router links in one screen, with the keys covered" width="100%" /></p>
+
+</details>
+
+#### Change it later (12 > 5 > 7)
+Change the website of each protocol, move Hysteria2 to another port, restart the VPN, or make new keys. New keys and new website names need new links on every device; the subscription link brings them by itself.
+
+#### Tailscale (12 > 5 > 8)
+The VPN's VPS can also be an **exit node of your own Tailscale network**. You get a sign-in link; after you sign in, allow the exit node in your Tailscale admin page. Removing the VPN signs it out.
+
+#### Devices and reboots
+
+- **Changing one device no longer cuts the others.** Adding, removing or switching off a device (also by its data limit or days) leaves the other users connected on every protocol, and Hysteria2 bytes now count in the data limit. sing-box keeps 16 unused identities loaded for new devices. It still restarts once: on the first update to v5.0.13 or later, when those 16 are used up, when a device that was switched off before the last restart is renewed, and when ports, the SNI, keys, certificates or the program change. A removed device may stay connected to sing-box until the next restart, but nothing it asks for reaches the internet.
+- **Check a reboot:** `sudo bash /opt/vpsforge/repo/scripts/reboot-check.sh save` before, the same with `compare` after. It lists what did not come back (network card, kernel settings, modules, each VPS with its services, tunnels, ports and NAT) and changes nothing.
+
+#### Router settings (OpenWrt)
+
+VPSForge never touches the router; these are the settings that measured best on a MT7621 router (OpenWrt 25.12), for the person who sets it up:
+- **Best protocol: AmneziaWG 2.0** (about 150 Mbps both ways), with **MTU 1340**.
+- **sing-box 1.14.8 mipsle-softfloat** with `GOGC=200` for the `-REALITY-ROUTER` link (about 33/60 Mbps) or the `-TLS-ROUTER` link (30/55); the other links (`-REALITY`, `-TLS`) pick AES and give about 18/36.
+- **BBR + fq** (`net.ipv4.tcp_congestion_control=bbr`, `net.core.default_qdisc=fq`), **software flow offloading** on, **`packet_steering=1`** and **irqbalance**.
+- Hysteria2 and smux/h2mux are slower on the router; do not use them there.
 
 **Speed:** measured from Frankfurt to a 1-CPU ARM VPS in Jeddah with Ookla speedtest: about **410 Mbit/s down / 570 up**, against 138 / 310 with WireGuard (the server's single CPU is at 100%: more CPUs give more speed). Normal HTTPS browsing needs even less CPU (Xray's *Vision* passes already-encrypted data through without encrypting it twice).
 
-<p align="center"><img src="docs/assets/vpn.svg" alt="VPN flow" width="100%" /></p>
-
-```mermaid
-flowchart LR
-    P["📱 Phone / PC"] -->|"-REALITY / -TLS / -HY2"| X
-    R["🛜 Router"] -->|"-TLS-ROUTER / -REALITY-ROUTER / AmneziaWG"| X
-    subgraph V["🔒 VPN VPS"]
-        X["Xray · sing-box · Hysteria2 · WireGuard / AmneziaWG"]
-        Q["quota-check every 5 min<br/>GB + days per device"]
-    end
-    X --> I["🌍 Internet (VPS IP)"]
-    Q -. "limit reached: device off" .-> X
-```
-
-> 💡 **How to read it:** apps use the normal links, routers use the `-ROUTER` links or AmneziaWG (fastest on a router). All devices leave through the VPS's IP, and each one is switched off by itself when its GB or days run out.
-
-**Clean:** removing a device stops it at once; removing the VPN (12 > 5 > 6) removes Xray, its service and files from the VPS and its port from the server. Deleting the VPS or `vpsforge uninstall` remove everything too.
+**Clean:** removing a device stops it at once; removing the VPN (12 > 5 > 6) removes its programs, services and files from the VPS and its port from the server. Deleting the VPS or `vpsforge uninstall` remove everything too.
 
 ---
 
 ### 6.7 Snapshots & Compressed Backups (Menu 13)
 
-> 💡 **Two kinds of copies:** a *snapshot* is instant and lives on the same disk (good before a risky change); a *backup* is a compressed file you can move to another server and import there.
+| | Snapshot | Backup |
+|---|---|---|
+| **Where** | on the same server, same disk | a file in `/opt/vpsforge-backups` |
+| **Speed** | instant | minutes, by size |
+| **Good for** | before a risky change | keeping a copy, moving to another server |
 
-```mermaid
-flowchart TD
-    BackupMenu["Snapshots & Backups Menu"] --> Choice{"Select Operation"}
-    
-    Choice -->|Instant Snapshot| SnapFlow["Create BTRFS CoW Snapshot"]
-    SnapFlow --> PurgeSwap["Purge host-backed swapfile inside guest: sh -c 'swapoff /swapfile 2>/dev/null'"]
-    PurgeSwap --> IncusSnap["Execute: incus snapshot create vps1 snap-name"]
-    IncusSnap --> SnapDone["Completed in under 5ms (0 extra bytes used)"]
+<p align="center"><img src="docs/assets/screens/backups-menu.png" alt="The snapshots and backups menu" width="718" /></p>
 
-    Choice -->|Export Full Backup| ExportFlow["Export Portable .tar.gz"]
-    ExportFlow --> ExportPurge["Purge swap inside guest"]
-    ExportPurge --> IncusExport["Execute: incus export vps1 /opt/vpsforge-backups/vps1-date.tar.gz"]
-    IncusExport --> TarDone["Self-contained backup ready for migration to any server"]
-```
+#### Snapshots: go back in time
+
+<p align="center"><img src="docs/assets/diagrams/snapshot.svg" alt="A snapshot shares its blocks until something changes" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/demos/snapshot.gif" alt="Making a snapshot named before-update" width="626" /></p>
+
+**Something broke? Restore it (13 > 3).** Changes made after the snapshot are lost, so VPSForge asks first. The VPS keeps its current IP and SSH port.
+
+<p align="center"><img src="docs/assets/demos/snapshot-restore.gif" alt="Restoring the snapshot" width="100%" /></p>
+
+#### Backups: keep or move a VPS
+
+<p align="center"><img src="docs/assets/diagrams/backup.svg" alt="A backup file moves a VPS to another server" width="100%" /></p>
+
+**Export (13 > 5)** makes one compressed `.tar` file and tests that it can be read. **Inspect (13 > 7)** shows what is in it.
+
+<p align="center"><img src="docs/assets/demos/backup-export.gif" alt="Exporting a backup and looking inside it" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/screens/backup-inspect.png" alt="The details stored in a backup file" width="693" /></p>
+
+**Move to another server:**
+1. Export the VPS here.
+2. Copy the file: `scp /opt/vpsforge-backups/FILE.tar root@NEW-SERVER:/opt/vpsforge-backups/`
+3. There: **13 > 6**, pick the file. If the name, a port or a domain is already taken, it asks what to do.
+
+#### Clone: an instant copy to try things on
+
+The copy gets its own IP and SSH port. Break it, delete it, and the original never notices.
+
+<p align="center"><img src="docs/assets/demos/clone.gif" alt="Cloning web1 with one command" width="100%" /></p>
+
+---
+
+### 6.8 Settings, updates and uninstall (Menu 14)
+
+<p align="center"><img src="docs/assets/screens/settings-menu.png" alt="The settings menu" width="801" /></p>
+
+**Repair Connection (14 > 3)** is the first thing to try when a VPS stops answering: it fixes its network, DNS, SSH and port forward.
+
+**Update or go back to an older version (14 > 4):**
+
+<p align="center"><img src="docs/assets/diagrams/update.svg" alt="The six steps of an update" width="100%" /></p>
+
+<p align="center"><img src="docs/assets/screens/update-menu.png" alt="The version manager" width="693" /></p>
+
+<details>
+<summary><b>📋 The list of releases</b></summary>
+
+<p align="center"><img src="docs/assets/screens/cli-update-list.png" alt="vpsforge update --list" width="693" /></p>
+
+</details>
+
+**Uninstall (14 > 7)** puts the server back as it was. Look first, nothing is changed: `vpsforge uninstall --dry-run`
+
+<p align="center"><img src="docs/assets/screens/cli-uninstall.png" alt="The start of an uninstall dry run" width="100%" /></p>
 
 ---
 
 ## 7. ⚙️ Engineering Secrets & Core Algorithms
 
-### 7.1 BTRFS Copy-on-Write & Instant Snapshots
+### 7.1 Copy-on-Write & Instant Snapshots
 
-<p align="center"><img src="docs/assets/snapshot.svg" alt="Copy-on-Write snapshot" width="100%" /></p>
+A plain folder (`dir` storage) copies every byte for each snapshot, which takes minutes. VPSForge prefers **ZFS**, then **BTRFS**, and uses a plain folder only when the kernel has neither. With both, a snapshot is a second pointer to the same blocks, and only what changes later takes space (the moving picture is in [6.7](#67-snapshots--compressed-backups-menu-13)).
 
-Standard directory storage (`dir`) copies every byte sequentially during snapshots, taking minutes and causing heavy disk I/O. VPSForge forces **BTRFS Copy-on-Write (CoW)**:
-
-```mermaid
-graph LR
-    subgraph BTRFS_CoW_Storage["BTRFS Storage Pool (Instant & Efficient)"]
-        DataBlocks["Original Data Blocks (Block #1, #2, #3)"]
-        LiveRef["Live Container Pointer"] --> DataBlocks
-        SnapRef["Snapshot Pointer"] --> DataBlocks
-        
-        NewData["Modified Block #2'"]
-        LiveRef -.->|On Write: New block allocated| NewData
-    end
-```
+| | ZFS | BTRFS |
+|---|---|---|
+| Used when | the server can load ZFS | ZFS is not available |
+| Instant snapshots and clones | yes | yes |
+| `df -h` inside a VPS shows | only its own disk | the whole pool |
+| Size of the pool | 70% of the free disk (at least 10 GB) | the same |
 
 ---
 
 ### 7.2 Automated Live Storage Migration
-If an existing server has containers running on the default `dir` storage driver, VPSForge automatically migrates them to BTRFS without losing containers or configurations:
+If an existing server has containers running on the default `dir` storage driver, VPSForge automatically moves them to a faster pool (ZFS, else BTRFS) without losing containers or configurations:
 
 ```mermaid
 flowchart TD
     StartMigration["ensure_setup.sh detects default storage pool is 'dir'"] --> HasContainers{"Are containers present?"}
-    HasContainers -->|No| RecreateClean["Delete dir pool & create default btrfs pool"]
-    HasContainers -->|Yes| CreateTemp["Create temporary BTRFS pool: temp-btrfs"]
+    HasContainers -->|No| RecreateClean["Delete dir pool & create a ZFS / BTRFS default pool"]
+    HasContainers -->|Yes| CreateTemp["Create a temporary ZFS / BTRFS pool"]
     CreateTemp --> StopRunning["Stop all active containers gracefully"]
-    StopRunning --> MoveToTemp["incus move container container -s temp-btrfs"]
+    StopRunning --> MoveToTemp["Move each VPS to the temporary pool"]
     MoveToTemp --> DetachProfiles["Detach root disk device from default profile"]
     DetachProfiles --> DeleteDirPool["Delete legacy 'dir' storage pool"]
-    DeleteDirPool --> CreateBtrfsDefault["Create new 'default' pool with btrfs driver"]
+    DeleteDirPool --> CreateBtrfsDefault["Create the new 'default' pool"]
     CreateBtrfsDefault --> RebindProfile["Re-bind root disk device to default profile"]
-    RebindProfile --> MoveBack["incus move container container -s default"]
-    MoveBack --> DestroyTemp["Delete temp-btrfs pool"]
+    RebindProfile --> MoveBack["Move each VPS back"]
+    MoveBack --> DestroyTemp["Delete the temporary pool"]
     DestroyTemp --> RestartContainers["Restart containers that were previously running"]
-    RestartContainers --> MigrationComplete["Live migration completed seamlessly!"]
+    RestartContainers --> MigrationComplete["Done"]
 ```
+
+The VPSs are stopped while they move. A server on BTRFS can switch to ZFS with **14 > 8**.
 
 ---
 
-### 7.3 Network Traffic Quota Daemon & TC Throttling
+### 7.3 Monthly Traffic Quotas & Throttling
 
-> 💡 **Quota loop:** every 5 minutes cron reads the iptables byte counters of each VPS; a VPS over its quota is slowed with `tc` (not killed), so you can still reach it by SSH.
+<p align="center"><img src="docs/assets/diagrams/quota.svg" alt="The counter fills up, the speed drops, and a new month starts over" width="100%" /></p>
+
+Every 5 minutes cron runs `vpsforge quota-check`. It reads the traffic counters of every VPS from Incus and adds what is new to a monthly total, so a restart loses nothing. A VPS over its limit is slowed to 1 Mbit instead of being stopped, so you can still log in. A new month or a higher limit gives the full speed back.
+
+<details>
+<summary><b>🔎 The check as a flowchart</b></summary>
 
 ```mermaid
 flowchart TD
-    CronTrigger["Cron Daemon runs 'vpsforge quota-check' every 5 minutes"] --> ReadIPTables["Parse iptables -nvx -L FORWARD byte counters"]
-    ReadIPTables --> ComputeGB["Convert Rx & Tx bytes to Gigabytes for each container"]
-    ComputeGB --> CompareLimit{"Usage >= Configured Quota?"}
-    
-    CompareLimit -->|Yes| CheckIfThrottled{"Already throttled?"}
-    CheckIfThrottled -->|Yes| NextContainer["Do nothing, continue"]
-    CheckIfThrottled -->|No| ApplyTC["tc qdisc add dev veth root handle 1: tbf rate 1mbit burst 32k latency 400ms"]
-    ApplyTC --> MarkThrottled["Mark container as THROTTLED in dashboard"]
-    
-    CompareLimit -->|No| CheckIfWasThrottled{"Currently throttled?"}
-    CheckIfWasThrottled -->|Yes| RemoveTC["tc qdisc del dev veth root (Restore full link speed)"]
-    RemoveTC --> UnmarkThrottled["Remove throttle status"]
-    CheckIfWasThrottled -->|No| NextContainer
-    MarkThrottled --> NextContainer
+    Cron["cron, every 5 minutes"] --> Read["Read the network counters of every VPS from Incus"]
+    Read --> Month{"A new month?"}
+    Month -->|Yes| Zero["Start the total from zero, full speed"]
+    Month -->|No| Add["Add what is new to the monthly total"]
+    Zero --> Add
+    Add --> Cmp{"Total at or over the limit?"}
+    Cmp -->|Yes| Slow["Remember the real speed, then set 1 Mbit both ways"]
+    Cmp -->|"No, and it was slowed"| Back["Put the real speed back"]
+    Cmp -->|No| Next["Next VPS"]
+    Slow --> Next
+    Back --> Next
 ```
+
+</details>
 
 ---
 
@@ -954,7 +1117,7 @@ VPSForge enforces a **Single Source of Truth** architecture with atomic synchron
 flowchart TD
     UpdateRun["User runs: vpsforge update [latest|tag]"] --> SafeStash["Auto-stash uncommitted changes & backup local commits"]
     SafeStash --> FetchAll["Fetch all remote branches & tags from GitHub"]
-    FetchAll --> ResolveTarget["Resolve target ref: origin/main, tag, or branch"]
+    FetchAll --> ResolveTarget["Find the version: latest or a tag"]
     ResolveTarget --> CheckoutRef["Checkout resolved commit in /opt/vpsforge/repo"]
     CheckoutRef --> StagedBuild["Stage lib/ and vpsforge.sh in temporary staging directory"]
     StagedBuild --> ChmodExec["Apply executable permissions (chmod 755)"]
@@ -983,6 +1146,7 @@ scripts/
   space-test.sh              # Measures real disk use of snapshots/backups/deleted VPSs
   ui-test.py                 # Drives every real menu through a terminal and checks the result on the server
   vpn-test.sh                # VPN end to end: devices, limits, QR page, removal (real host, root)
+  reboot-check.sh            # Compares the server and its VPSs before and after a reboot (only reads)
 lib/
   load_vpsforge_lib.sh                  # load_vpsforge_lib: loads constants, then every function file
   core/
@@ -995,7 +1159,7 @@ lib/
     setup/                   # install/ storage/ compat/ kernel/ update/ preinstall/
     proxy/caddy/             # Caddy install, validate-or-rollback, IP follow, conflict checks
     proxy/tunnel/            # reverse tunnels: records, limited logins, Windows setup script
-    proxy/vpn/               # VPN (Xray): install, devices, GB/day limits, QR page, link
+    proxy/vpn/               # VPN (Xray, sing-box, Hysteria2, WireGuard, AmneziaWG, Tailscale): devices, limits, links
     backups/                 # list / delete / clean orphaned backups
     incus/                   # keeps Incus healthy: pause updates, self-test, online repair
     uninstall/               # vpsforge uninstall: puts the server back as it was
@@ -1003,6 +1167,7 @@ lib/
     main/                    # dashboard table + main loop
     1-add ... 14-settings/   # numbered menus; actions grouped in sub-folders (menu/, actions/, selection/ ...)
     dashboard_helper.py      # Python helper that builds the stats table
+docs/assets/                 # Pictures of this README: screens/ demos/ diagrams/
 ```
 
 ### Keeping the host clean
@@ -1020,12 +1185,12 @@ lib/
 If you are an AI assistant or software engineer tasked with building a similar hypervisor manager from scratch, adhere to this exact blueprint:
 
 1. **Choose Incus over Docker:** Docker is containerized process management; Incus provides complete system init containers with persistent networking, custom kernels/modules, and systemd daemons.
-2. **Mandate BTRFS or ZFS Storage:** Directory storage (`dir`) is unusable for production hypervisors due to linear disk copy times. Loopback BTRFS image files (`size=25GiB`) provide instant Copy-on-Write branching without requiring dedicated disk partitions.
+2. **Mandate ZFS or BTRFS Storage:** Directory storage (`dir`) is unusable for production hypervisors due to linear disk copy times. A loopback pool file (70% of the free disk) gives instant Copy-on-Write branching without a dedicated partition.
 3. **Deterministic Networking:** Disable DHCP clients inside guest images; write static YAML (Netplan) or interfaces files into the container's rootfs before starting it.
 4. **Calculated Port Offsets:** Establish fixed port formulas (`SSH = 9000 + ID`) to eliminate collision tracking complexity.
-5. **Real-Time Traffic Accounting with Netfilter:** Place dummy matching rules (`-m comment --comment "vpsforge-quota-$name"`) inside the `FORWARD` table to use Linux's hardware packet counters as a free, high-speed telemetry engine.
-6. **Token Bucket Filter (TBF) for Throttling:** Never hard-kill containers exceeding bandwidth quotas; shape their `veth` interface using `tc qdisc` to 1Mbps to keep management SSH channels alive.
-7. **Caddy Reverse Proxy Automation:** Use Caddy's `import /etc/caddy/conf.d/*.conf` pattern for atomic, zero-downtime subdomain routing and automated SSL certificate lifecycles.
+5. **Traffic Accounting from Incus:** Read every VPS's interface counters with one `incus list --format json`, and keep a running monthly total, because the counters start from zero when a VPS restarts.
+6. **Throttle, Never Kill:** Do not stop a container that used up its quota; set its network limit to 1 Mbit so SSH still works, and remember the real speed to put it back.
+7. **Caddy Reverse Proxy Automation:** Use Caddy's `import /etc/caddy/vpsforge/*.caddy` pattern for atomic, zero-downtime subdomain routing and automated SSL certificate lifecycles.
 
 </details>
 
@@ -1042,7 +1207,7 @@ vpsforge list                    # View a formatted status table of all containe
 vpsforge details <vps>           # Print detailed resource, port, proxy, and snapshot metadata
 vpsforge start|stop|restart <vps>
 vpsforge ram <vps> <MB>          # Set container RAM limit (e.g. vpsforge ram vps1 1024)
-vpsforge snapshot <vps> <name>   # Create an instantaneous snapshot
+vpsforge snapshot <vps> [name]   # Create an instant snapshot
 vpsforge backup <vps>            # Export a full self-contained backup (zstd compressed)
 vpsforge clone <vps> [new]       # Instant exact copy of a VPS (own IP and SSH port)
 vpsforge clean-backups           # List and delete backups whose VPS no longer exists
@@ -1058,11 +1223,19 @@ vpsforge incus status|pin|unpin|repair   # Incus version, pause/allow its update
 vpsforge uninstall               # Remove everything; --dry-run, --yes, --keep-backups
 ```
 
+<p align="center"><img src="docs/assets/screens/cli-list.png" alt="vpsforge list in the terminal" width="100%" /></p>
+
+**Check that Incus still does everything VPSForge needs**, for example after an Incus update:
+
+<p align="center"><img src="docs/assets/demos/selftest.gif" alt="vpsforge selftest passes 14 checks" width="338" /></p>
+
+<p align="center"><img src="docs/assets/screens/cli-incus.png" alt="The port-forward usage line and the Incus status" width="100%" /></p>
+
 ---
 
 ## 11. ✅ What was tested and the known limits
 
-**Tested on a real server:** two Oracle Cloud ARM (Ampere) servers, 1 CPU, about 6 GB RAM, Ubuntu 24.04, Incus 6.0, with real VPSs on them. Results for v3.0.0 (tests run on v2.1.32 - v2.1.35, the code of this release):
+**Tested on a real server:** two Oracle Cloud ARM (Ampere) servers, 1 CPU, about 6 GB RAM, Ubuntu 24.04, Incus 6.0, with real VPSs on them. Full run for v3.0.0:
 
 | Test | Result |
 |---|---|
@@ -1076,18 +1249,21 @@ vpsforge uninstall               # Remove everything; --dry-run, --yes, --keep-b
 
 The Windows tunnel script was tried on Windows 10 with Windows OpenSSH against a real tunnel.
 
-**Not tried at all:** x86 servers, other cloud providers, other host systems than Ubuntu 24.04, the VPN inside Alpine / Debian / Rocky VPSs (the installer has paths for them), and the Linux / macOS tunnel line with a site that listens on one address only.
+**v5.0.17:** the offline tests (`scripts/test.sh`) pass 407 / 407 and `vpsforge selftest` 14 / 14 on an x86 test machine with Ubuntu 24.04. The recordings in this README were made there: creating, changing, cloning, restoring and deleting VPSs, a port forward, a domain, a tunnel and a VPN with one device. That machine's kernel has no WireGuard, so WireGuard did not run there, and no phone or router was connected to its VPN.
+
+**Not tried in the full run above:** x86 servers, other cloud providers, other host systems than Ubuntu 24.04, the VPN inside Alpine / Debian / Rocky VPSs (the installer has paths for them), and the Linux / macOS tunnel line with a site that listens on one address only.
 
 **Limits you should know:**
 - Every VPS is **Isolated (unprivileged)**: root inside a VPS is an ordinary user on the server (uid 1000000), so a VPS can be rented to strangers. Docker works in it through crun + fuse-overlayfs. CPU, RAM, network and normal disk use run at full speed; only writes inside a Docker container's own layer (image pulls, builds) go through FUSE and are slower, so keep heavy data in Docker volumes (`-v`), which are native.
 - The Docker helpers (crun and fuse-overlayfs) are downloaded once per server from their GitHub releases (sha256 checked); without internet access to GitHub, Docker inside new VPSs will not start.
 - The **VPN speed is limited by the CPU of the server**: about 410 Mbit/s down / 570 up on 1 ARM CPU (Frankfurt to Jeddah, Ookla). More CPUs give more speed. Your own internet and the route to the server are limits too.
-- The VPN needs TCP ports (the VPN port and the next one for the QR page) open in the **cloud provider's firewall**, not only on the server.
-- Xray is downloaded from its GitHub release (checksum checked) when a VPN is created, so the VPS needs internet access to GitHub.
+- The VPN needs its TCP and UDP ports open in the **cloud provider's firewall**, not only on the server ([the list](#66c-vpn-menu-12--5)).
+- The VPN programs are downloaded from their GitHub releases (checksum checked) when a VPN is created, so the VPS needs internet access to GitHub.
 - A free 1-CPU server cannot give 1 Gbit/s through a VPN; for that use 2-4 CPUs.
+- New VPSs start with the password `root`. Change it before you give a VPS to anyone.
 
 ---
 
 ## 📄 License
 
-VPSForge is open-source software licensed under the [MIT License](LICENSE).
+VPSForge is open-source software under the MIT License.

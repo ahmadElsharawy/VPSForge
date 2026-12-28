@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" font-family="Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="One server becomes many">
+<title>One server becomes many</title>
+<rect width="960" height="300" rx="16" fill="#0f172a"/>
+<text x="26" y="34" font-size="17" font-weight="700" fill="#f1f5f9">One server becomes many</text>
+<rect x="30" y="95" width="170" height="130" rx="12" fill="#16213a" stroke="#38bdf8" stroke-width="1.6"/>
+<rect x="98.0" y="114" width="34" height="10" rx="2.5" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="104.0" cy="119" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></circle>
+<rect x="98.0" y="126" width="34" height="10" rx="2.5" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="104.0" cy="131" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+<text x="115.0" y="163" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">1 Ubuntu server</text>
+<text x="115.0" y="182" font-size="12" fill="#94a3b8" text-anchor="middle">CPU, RAM, disk</text>
+<text x="115.0" y="201" font-size="12" fill="#94a3b8" text-anchor="middle">one public IP</text>
+<path d="M200 160h90" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#38bdf8"><animateMotion dur="1.4s" begin="-0.00s" repeatCount="indefinite" path="M200 160h90"/></circle>
+<circle r="5" fill="#38bdf8"><animateMotion dur="1.4s" begin="-0.47s" repeatCount="indefinite" path="M200 160h90"/></circle>
+<circle r="5" fill="#38bdf8"><animateMotion dur="1.4s" begin="-0.93s" repeatCount="indefinite" path="M200 160h90"/></circle>
+<rect x="290" y="110" width="140" height="100" rx="12" fill="#16213a" stroke="#a78bfa" stroke-width="1.6"/>
+<text x="360.0" y="156.0" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">VPSForge</text>
+<text x="360.0" y="175.0" font-size="12" fill="#94a3b8" text-anchor="middle">Incus containers</text>
+<g>
+<rect x="520" y="70" width="128" height="180" rx="12" fill="#16213a" stroke="#4ade80" stroke-width="1.6"/>
+<rect x="567.0" y="89" width="34" height="10" rx="2.5" fill="none" stroke="#4ade80" stroke-width="2"/><circle cx="573.0" cy="94" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></circle>
+<rect x="567.0" y="101" width="34" height="10" rx="2.5" fill="none" stroke="#4ade80" stroke-width="2"/><circle cx="573.0" cy="106" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+<text x="584.0" y="138" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">web1</text>
+<text x="584.0" y="157" font-size="12" fill="#94a3b8" text-anchor="middle">1 GB RAM</text>
+<text x="584.0" y="176" font-size="12" fill="#94a3b8" text-anchor="middle">10 GB disk</text>
+<text x="584.0" y="195" font-size="12" fill="#94a3b8" text-anchor="middle">own root login</text>
+<text x="584.0" y="214" font-size="12" fill="#94a3b8" text-anchor="middle">own IP</text>
+<text x="584.0" y="233" font-size="12" fill="#94a3b8" text-anchor="middle">SSH port 9001</text>
+<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.06;0.12;.95;1"/></g>
+<path d="M430 160C470 160 470 90 520 90" fill="none" stroke="#a78bfa" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<g>
+<rect x="662" y="70" width="128" height="180" rx="12" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<rect x="709.0" y="89" width="34" height="10" rx="2.5" fill="none" stroke="#fbbf24" stroke-width="2"/><circle cx="715.0" cy="94" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></circle>
+<rect x="709.0" y="101" width="34" height="10" rx="2.5" fill="none" stroke="#fbbf24" stroke-width="2"/><circle cx="715.0" cy="106" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+<text x="726.0" y="138" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">db1</text>
+<text x="726.0" y="157" font-size="12" fill="#94a3b8" text-anchor="middle">512 MB RAM</text>
+<text x="726.0" y="176" font-size="12" fill="#94a3b8" text-anchor="middle">5 GB disk</text>
+<text x="726.0" y="195" font-size="12" fill="#94a3b8" text-anchor="middle">own root login</text>
+<text x="726.0" y="214" font-size="12" fill="#94a3b8" text-anchor="middle">own IP</text>
+<text x="726.0" y="233" font-size="12" fill="#94a3b8" text-anchor="middle">SSH port 9002</text>
+<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.18;0.24;.95;1"/></g>
+<g>
+<rect x="804" y="70" width="128" height="180" rx="12" fill="#16213a" stroke="#22d3ee" stroke-width="1.6"/>
+<rect x="851.0" y="89" width="34" height="10" rx="2.5" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="857.0" cy="94" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.1s" repeatCount="indefinite"/></circle>
+<rect x="851.0" y="101" width="34" height="10" rx="2.5" fill="none" stroke="#22d3ee" stroke-width="2"/><circle cx="857.0" cy="106" r="1.8" fill="#4ade80"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>
+<text x="868.0" y="138" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">vpn1</text>
+<text x="868.0" y="157" font-size="12" fill="#94a3b8" text-anchor="middle">512 MB RAM</text>
+<text x="868.0" y="176" font-size="12" fill="#94a3b8" text-anchor="middle">5 GB disk</text>
+<text x="868.0" y="195" font-size="12" fill="#94a3b8" text-anchor="middle">own root login</text>
+<text x="868.0" y="214" font-size="12" fill="#94a3b8" text-anchor="middle">own IP</text>
+<text x="868.0" y="233" font-size="12" fill="#94a3b8" text-anchor="middle">SSH port 9003</text>
+<animate attributeName="opacity" dur="9s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.30;0.36;.95;1"/></g>
+</svg>

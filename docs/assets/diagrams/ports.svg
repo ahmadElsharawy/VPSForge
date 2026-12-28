@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" font-family="Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Port forwarding">
+<title>Port forwarding</title>
+<rect width="960" height="300" rx="16" fill="#0f172a"/>
+<text x="26" y="34" font-size="17" font-weight="700" fill="#f1f5f9">Port forwarding</text>
+<rect x="30" y="105" width="140" height="100" rx="12" fill="#16213a" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="85.0" y="124" width="30" height="19" rx="2.5" fill="none" stroke="#94a3b8" stroke-width="2"/><path d="M79.0 147h42" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+<text x="100.0" y="173" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">You</text>
+<text x="100.0" y="192" font-size="12" fill="#94a3b8" text-anchor="middle">anywhere</text>
+<rect x="330" y="55" width="240" height="220" rx="12" fill="#111c33" stroke="#38bdf8" stroke-width="1.6"/>
+<text x="450" y="80" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700">Your server</text>
+<rect x="360" y="98" width="180" height="42" rx="12" fill="#16213a" stroke="#4ade80" stroke-width="1.6"/>
+<text x="450" y="125" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">port 9001</text>
+<rect x="700" y="95" width="230" height="48" rx="12" fill="#16213a" stroke="#4ade80" stroke-width="1.6"/>
+<text x="815" y="114" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700">web1  SSH</text>
+<text x="815" y="132" font-size="12" fill="#94a3b8" text-anchor="middle" font-family="Consolas,Menlo,monospace">10.135.30.100:22</text>
+<path d="M170 155C250 155 260 119 360 119" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.8s" begin="-0.00s" repeatCount="indefinite" path="M170 155C250 155 260 119 360 119"/></circle>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.8s" begin="-0.90s" repeatCount="indefinite" path="M170 155C250 155 260 119 360 119"/></circle>
+<path d="M540 119H700" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.3s" begin="-0.00s" repeatCount="indefinite" path="M540 119H700"/></circle>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.3s" begin="-0.65s" repeatCount="indefinite" path="M540 119H700"/></circle>
+<rect x="360" y="156" width="180" height="42" rx="12" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="450" y="183" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">port 9002</text>
+<rect x="700" y="153" width="230" height="48" rx="12" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="815" y="172" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700">db1  SSH</text>
+<text x="815" y="190" font-size="12" fill="#94a3b8" text-anchor="middle" font-family="Consolas,Menlo,monospace">10.135.30.101:22</text>
+<path d="M170 155C250 155 260 177 360 177" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#fbbf24"><animateMotion dur="1.8s" begin="-0.30s" repeatCount="indefinite" path="M170 155C250 155 260 177 360 177"/></circle>
+<circle r="5" fill="#fbbf24"><animateMotion dur="1.8s" begin="-1.20s" repeatCount="indefinite" path="M170 155C250 155 260 177 360 177"/></circle>
+<path d="M540 177H700" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#fbbf24"><animateMotion dur="1.3s" begin="-0.30s" repeatCount="indefinite" path="M540 177H700"/></circle>
+<circle r="5" fill="#fbbf24"><animateMotion dur="1.3s" begin="-0.95s" repeatCount="indefinite" path="M540 177H700"/></circle>
+<rect x="360" y="214" width="180" height="42" rx="12" fill="#16213a" stroke="#a78bfa" stroke-width="1.6"/>
+<text x="450" y="241" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">port 8080</text>
+<rect x="700" y="211" width="230" height="48" rx="12" fill="#16213a" stroke="#a78bfa" stroke-width="1.6"/>
+<text x="815" y="230" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700">web1  your app</text>
+<text x="815" y="248" font-size="12" fill="#94a3b8" text-anchor="middle" font-family="Consolas,Menlo,monospace">10.135.30.100:3000</text>
+<path d="M170 155C250 155 260 235 360 235" fill="none" stroke="#a78bfa" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#a78bfa"><animateMotion dur="1.8s" begin="-0.60s" repeatCount="indefinite" path="M170 155C250 155 260 235 360 235"/></circle>
+<circle r="5" fill="#a78bfa"><animateMotion dur="1.8s" begin="-1.50s" repeatCount="indefinite" path="M170 155C250 155 260 235 360 235"/></circle>
+<path d="M540 235H700" fill="none" stroke="#a78bfa" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#a78bfa"><animateMotion dur="1.3s" begin="-0.60s" repeatCount="indefinite" path="M540 235H700"/></circle>
+<circle r="5" fill="#a78bfa"><animateMotion dur="1.3s" begin="-1.25s" repeatCount="indefinite" path="M540 235H700"/></circle>
+</svg>

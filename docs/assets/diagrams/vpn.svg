@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" font-family="Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="A VPN inside one VPS">
+<title>A VPN inside one VPS</title>
+<rect width="960" height="340" rx="16" fill="#0f172a"/>
+<text x="26" y="34" font-size="17" font-weight="700" fill="#f1f5f9">A VPN inside one VPS</text>
+<rect x="30" y="62" width="130" height="96" rx="12" fill="#16213a" stroke="#38bdf8" stroke-width="1.6"/>
+<rect x="87.0" y="78" width="16" height="27" rx="3.5" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="95.0" cy="100.5" r="1.5" fill="#38bdf8"/>
+<text x="95.0" y="130" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">Phone, PC</text>
+<text x="95.0" y="149" font-size="12" fill="#94a3b8" text-anchor="middle">v2rayNG, v2rayN...</text>
+<rect x="30" y="210" width="130" height="96" rx="12" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<rect x="78.0" y="240" width="34" height="11" rx="3" fill="none" stroke="#fbbf24" stroke-width="2"/><path d="M85.0 240v-13M105.0 240v-13" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+<text x="95.0" y="278" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">Router</text>
+<text x="95.0" y="297" font-size="12" fill="#94a3b8" text-anchor="middle">OpenWrt</text>
+<rect x="330" y="56" width="330" height="262" rx="12" fill="#0f2231" stroke="#4ade80" stroke-width="1.6"/>
+<text x="495" y="80" font-size="14" fill="#e2e8f0" text-anchor="middle" font-weight="700">vpn1 (one of your VPSs)</text>
+<rect x="350" y="94" width="200" height="28" rx="8" fill="#16213a" stroke="#38bdf8" stroke-width="1.6"/>
+<text x="450" y="113" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">VLESS + Reality</text>
+<path d="M160 110C240 110 260 108 350 108" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#38bdf8"><animateMotion dur="2.0s" begin="-0.00s" repeatCount="indefinite" path="M160 110C240 110 260 108 350 108"/></circle>
+<path d="M550 108C600 108 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<rect x="350" y="130" width="200" height="28" rx="8" fill="#16213a" stroke="#38bdf8" stroke-width="1.6"/>
+<text x="450" y="149" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">VLESS + TLS</text>
+<path d="M160 110C240 110 260 144 350 144" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#38bdf8"><animateMotion dur="2.15s" begin="-0.35s" repeatCount="indefinite" path="M160 110C240 110 260 144 350 144"/></circle>
+<path d="M550 144C600 144 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<rect x="350" y="166" width="200" height="28" rx="8" fill="#16213a" stroke="#38bdf8" stroke-width="1.6"/>
+<text x="450" y="185" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">Hysteria2</text>
+<path d="M160 110C240 110 260 180 350 180" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#38bdf8"><animateMotion dur="2.3s" begin="-0.70s" repeatCount="indefinite" path="M160 110C240 110 260 180 350 180"/></circle>
+<path d="M550 180C600 180 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<rect x="350" y="202" width="200" height="28" rx="8" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="450" y="221" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">sing-box Reality / TLS</text>
+<path d="M160 258C240 258 260 216 350 216" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#fbbf24"><animateMotion dur="2.45s" begin="-1.05s" repeatCount="indefinite" path="M160 258C240 258 260 216 350 216"/></circle>
+<path d="M550 216C600 216 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<rect x="350" y="238" width="200" height="28" rx="8" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="450" y="257" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">WireGuard</text>
+<path d="M160 258C240 258 260 252 350 252" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#fbbf24"><animateMotion dur="2.6s" begin="-1.40s" repeatCount="indefinite" path="M160 258C240 258 260 252 350 252"/></circle>
+<path d="M550 252C600 252 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<rect x="350" y="274" width="200" height="28" rx="8" fill="#16213a" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="450" y="293" font-size="13" fill="#e2e8f0" text-anchor="middle" font-weight="700">AmneziaWG</text>
+<path d="M160 258C240 258 260 288 350 288" fill="none" stroke="#fbbf24" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#fbbf24"><animateMotion dur="2.75s" begin="-1.75s" repeatCount="indefinite" path="M160 258C240 258 260 288 350 288"/></circle>
+<path d="M550 288C600 288 590 200 640 200" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.35"/>
+<text x="865" y="282" font-size="12" fill="#fbbf24" text-anchor="middle">GB and days are counted</text>
+<text x="865" y="299" font-size="12" fill="#fbbf24" text-anchor="middle">for each device</text>
+<rect x="800" y="150" width="130" height="100" rx="12" fill="#16213a" stroke="#4ade80" stroke-width="1.6"/>
+<g fill="none" stroke="#4ade80" stroke-width="2"><circle cx="865.0" cy="180" r="14"/><ellipse cx="865.0" cy="180" rx="6" ry="14"/><path d="M851.0 180h28"/></g>
+<text x="865.0" y="218" font-size="15" fill="#e2e8f0" text-anchor="middle" font-weight="700">Internet</text>
+<text x="865.0" y="237" font-size="12" fill="#94a3b8" text-anchor="middle">sees the VPS IP</text>
+<path d="M640 200H800" fill="none" stroke="#4ade80" stroke-width="1.6" opacity="0.55" stroke-dasharray="5 7"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.3s" begin="-0.00s" repeatCount="indefinite" path="M640 200H800"/></circle>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.3s" begin="-0.43s" repeatCount="indefinite" path="M640 200H800"/></circle>
+<circle r="5" fill="#4ade80"><animateMotion dur="1.3s" begin="-0.87s" repeatCount="indefinite" path="M640 200H800"/></circle>
+</svg>
