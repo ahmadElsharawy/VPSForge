@@ -52,7 +52,7 @@ VPSForge transforms any standard Ubuntu host into an enterprise-ready, multi-ten
 
 ---
 
-> 📌 **Latest release: v5.0.13** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+> 📌 **Latest release: v5.0.17** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
 
 ## ✨ What's new in v5.0.0
 
