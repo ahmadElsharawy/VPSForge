@@ -104,7 +104,7 @@ v5.0.0 gathers every change since v4.4.0 (v4.4.1 to v4.4.6) into one release:
   - Its traffic counts in each device's data usage and the data limit switches it off too (per-device iptables counters, exact).
 - **The link set per device:** `-REALITY` (apps), `-HY2`, `-TLS` (apps), `-TLS-ROUTER` (no fingerprint, ChaCha20 on Xray) and `-REALITY-ROUTER` (sing-box). Routers should use the two `-ROUTER` links; **AmneziaWG is the fastest on a router** (about line speed).
 - **Hysteria2 uses BBR** (`ignoreClientBandwidth`) instead of Brutal: measured on a router, Brutal gave 2-4 Mbps and BBR 15.
-- **TCP and UDP tuning:** the host gets 16 MB `rmem_max`/`wmem_max`, `tcp_rmem`/`tcp_wmem` max and the `fq` queue (old values are recorded in `/opt/vpsforge/.pre_install/sysctl.orig` and `vpsforge uninstall` restores them); each VPN VPS gets TCP BBR and the same buffers (BBR is per network namespace). WireGuard and AmneziaWG server interfaces use MTU 1340, like the client configs. The VLESS+TLS certificate was already ECDSA P-256.
+- **TCP and UDP tuning:** the host gets 16 MB `rmem_max`/`wmem_max`, `tcp_rmem`/`tcp_wmem` max and the `fq` queue (old values are recorded in `/opt/vpsforge/.pre_install/sysctl.orig` and `vpsforge uninstall` restores them); each VPN VPS gets TCP BBR and the same buffers (BBR is per network namespace). WireGuard and AmneziaWG server interfaces use MTU 1340, like the client configs. The VLESS+TLS certificate was already ECDSA P-256. In the VPN VPS itself one connection holds at most 3 MB received and 256 KB waiting to be sent, so one customer with a hundred paused downloads does not slow the others.
 
 > Since then: the `-REALITY-ROUTER` link uses `fp=chrome` (v5.0.7), and a sixth link, `-TLS-VISION-ROUTER`, was added.
 

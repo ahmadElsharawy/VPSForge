@@ -81,12 +81,17 @@ done < blocked_ips.txt
 # Xray, Hysteria2 and sing-box run in here, so what they need is set here too. BBR with bigger buffers; no slow start after
 # a pause, MTU probing, TCP Fast Open, faster reuse of closed connections and longer accept queues (raised only). Settings
 # the kernel refuses (BBR not loaded on the host, a read-only value) are skipped. Saved in sysctl.d so a reboot keeps them.
+# A download its owner has paused holds what the kernel lets it: up to 16 MB received and as much to send. A hundred of them
+# from one customer passed the limit for all of the host's TCP connections (336 MB), and the kernel then slowed every
+# connection of every customer to 85 KB/s. So at most 3 MB received (still 120 Mbit/s for one connection 200 ms away) and
+# 256 KB waiting to be sent, on top of what is on its way: 100 paused ones take 280 MB less (tried with 3 MB).
 mkdir -p /etc/sysctl.d 2>/dev/null || true
 {
   if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
     echo "net.ipv4.tcp_congestion_control=bbr"
-    echo "net.ipv4.tcp_rmem=4096 131072 16777216"
+    echo "net.ipv4.tcp_rmem=4096 131072 3145728"
     echo "net.ipv4.tcp_wmem=4096 65536 16777216"
+    echo "net.ipv4.tcp_notsent_lowat=262144"
   fi
   echo "net.ipv4.tcp_slow_start_after_idle=0"
   echo "net.ipv4.tcp_mtu_probing=1"
