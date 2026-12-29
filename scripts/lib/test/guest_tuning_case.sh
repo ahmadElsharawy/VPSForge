@@ -24,5 +24,8 @@ EOT
     PATH="$d/bin:$PATH" PORT=8443 SNI=example.com API=10085 TLS_PORT=18443 HY_PORT=18444 HY_MASQ=https://example.com sh "$d/apply.sh" >/dev/null 2>&1
     t "VPN VPS tuning: the speed settings are in the VPS's own file" 5 "$(grep -cxE 'net.ipv4.tcp_(slow_start_after_idle=0|mtu_probing=1|fastopen=3|tw_reuse=1|fin_timeout=15)' "$d/sysctl.d/99-vpsforge-vpn.conf")"
   fi
+  if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
+    t "VPN VPS tuning: a paused download holds 4 MB received and 256 KB to send at most" 2 "$(grep -cxE 'net.ipv4.tcp_(rmem=4096 131072 4194304|notsent_lowat=262144)' "$d/sysctl.d/99-vpsforge-vpn.conf")"
+  fi
   rm -rf "$d"
 }
