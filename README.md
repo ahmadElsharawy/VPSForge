@@ -2,10 +2,10 @@
   <img src="docs/assets/banner.svg" alt="VPSForge" width="100%" />
 </p>
 
-# VPSForge v5.0.18
+# VPSForge v5.0.19
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v5.0.18-blue?style=for-the-badge&logo=git" alt="Version" />
+  <img src="https://img.shields.io/badge/Version-v5.0.19-blue?style=for-the-badge&logo=git" alt="Version" />
   <img src="https://img.shields.io/badge/Platform-Ubuntu%2022.04%20|%2024.04-orange?style=for-the-badge&logo=ubuntu" alt="Platform" />
   <img src="https://img.shields.io/badge/Backend-Incus%20System%20Containers-brightgreen?style=for-the-badge&logo=linux" alt="Backend" />
   <img src="https://img.shields.io/badge/Storage-ZFS%20%7C%20BTRFS-red?style=for-the-badge&logo=disk" alt="Storage" />
@@ -63,12 +63,13 @@ VPSForge turns one Ubuntu server into many small, separate VPSs. It joins **Incu
 
 ---
 
-> 📌 **Latest release: v5.0.18** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
+> 📌 **Latest release: v5.0.19** (December 2026). Update with `vpsforge update`. All releases: `vpsforge update --list`.
 
 ## ✨ What's new since v5.0.0
 
 | Version | What changed |
 |---|---|
+| **v5.0.19** | **Plain VLESS+TLS served by sing-box:** the `-TLS` links keep their address, port and user. Xray sends 8 KB pieces, sing-box 16 KB ones, and every piece costs a small router the same work, so a router downloads about a third more. If sing-box does not start on that port, Xray takes it back by itself. **Paused downloads:** in the VPN VPS one connection holds at most 3 MB received and 256 KB waiting to be sent. A hundred paused downloads of one customer used to fill the TCP memory of the whole host and slow everybody to 85 KB/s. |
 | **v5.0.18** | **Firewall order:** the rule that keeps VPSs away from the cloud metadata address is now always the first `FORWARD` rule. On a fresh install it was placed below the ACCEPT rules and had no effect. `vpsforge update` corrects servers that are already installed. |
 | **v5.0.17** | **Faster Reality:** Xray v26.12.22. The older one often kept decrypting twice, and a weak router then got about a third of its speed; now every connection switches to the direct path (24 of 24 measured, 3 of 24 before). |
 | **v5.0.16** | **Tailscale** machines are named after their VPS (they were all called "Ubuntu"). |
